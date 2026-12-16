@@ -24,7 +24,7 @@ def main(params=None):
     parser = argparse.ArgumentParser(description='Upload and download sheets from Google Sheets')
     parser.add_argument('-d', '--download', help='Download sheet', action="append", default=[])
     parser.add_argument('-u', '--upload', help='Upload sheet', nargs="+", default=[])
-    parser.add_argument('-w', '--workbook', help='Workbook name')
+    parser.add_argument('-w', '--workbook', help='Workbook name (default: the one in config/config.yaml)')
     parser.add_argument('-y', '--yeah', help="Answer 'yes' to all questions", action="store_true")
     args = parser.parse_args()
 
@@ -48,12 +48,20 @@ def main(params=None):
             print("Password incorrect. You may request a password to dantard@unizar.es", e)
             sys.exit(1)
 
-    # Load config file if provided
+    # Use the workbook in config.yaml unless one is given in the command line
+    workbook = args.workbook
+    if workbook is None and args.upload and os.path.exists(dir_config + "config.yaml"):
+        with open(dir_config + "config.yaml", "r", encoding='utf-8') as f:
+            config = yaml.safe_load(f) or {}
+        workbook = config.get("workbook")
 
+    if args.upload and workbook in (None, "none"):
+        print("ERROR: no workbook specified. Use -w or set 'workbook' in config/config.yaml")
+        sys.exit(1)
 
-    if args.workbook is not None:
-        sh = Sheets(config_dir=dir_config)
-        sh.open(args.workbook)
+    if workbook is not None:
+        sh = Sheets(config_dir=dir_config, yes=args.yeah)
+        sh.open(workbook)
 
         if args.upload is not None:
             for sheet in args.upload:
