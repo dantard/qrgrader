@@ -316,7 +316,7 @@ Since when the `qrworkspace` is created, a bogus `main.tex` and `qrgrading.sty` 
 exam:
 
 ```bash
-$ qrworkspace -d 250312
+$ qrworkspace -c -d 250312
 $ Workspace 'qrgrader-250312' created successfully.
 ```
 

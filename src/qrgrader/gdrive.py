@@ -45,19 +45,24 @@ class GDrive:
     def authorize(self):
 
         GoogleAuth.DEFAULT_SETTINGS['client_config_file'] = self.config_dir + os.sep + "client_secret.json"
+        # offline access: Google also returns a refresh token, so an expired
+        # access token (they last 1 hour) can be renewed without the browser
+        GoogleAuth.DEFAULT_SETTINGS['get_refresh_token'] = True
         credentials_path = self.config_dir + os.sep + "credentials.json"
 
         gauth = GoogleAuth()
         gauth.LoadCredentialsFile(credentials_path)
 
         if gauth.credentials is None:
-            gauth.GetFlow()
-            gauth.flow.params.update({'approval_prompt': 'force'})
             gauth.LocalWebserverAuth()
         elif gauth.access_token_expired:
-            gauth.GetFlow()
-            gauth.flow.params.update({'approval_prompt': 'force'})
-            gauth.LocalWebserverAuth()
+            try:
+                gauth.Refresh()
+                gauth.Authorize()
+            except Exception:
+                # no refresh token (old credentials.json) or revoked: log in again
+                gauth.credentials = None
+                gauth.LocalWebserverAuth()
         else:
             gauth.Authorize()
 
@@ -258,7 +263,8 @@ class GDrive:
 
         self.print("Entering directory {}".format(dest))
 
-        dest.mkdir(parents=True, exist_ok=True)
+        if not self.dry_run:
+            dest.mkdir(parents=True, exist_ok=True)
 
 
         entries = self.gdrive.ListFile(
@@ -345,15 +351,15 @@ class Sheets:
 
 
 
-def download(self, sheet_name, dest_folder):
-        ws = self.wb.worksheet(sheet_name)
-        filename = dest_folder + os.sep + str(sheet_name + ".csv")
-
-        if os.path.exists(filename) and not self.arg_yes:
-            ok = input("File {} already exists. Overwrite (y/N)? ".format(filename))
-            if ok.lower() != "y":
-                return
-            get_as_dataframe(ws, evaluate_formulas=True).to_csv(filename, index=False, header=False)
+    # def download(self, sheet_name, dest_folder):
+    #     ws = self.wb.worksheet(sheet_name)
+    #     filename = dest_folder + os.sep + str(sheet_name + ".csv")
+    #
+    #     if os.path.exists(filename) and not self.arg_yes:
+    #         ok = input("File {} already exists. Overwrite (y/N)? ".format(filename))
+    #         if ok.lower() != "y":
+    #             return
+    #         get_as_dataframe(ws, evaluate_formulas=True).to_csv(filename, index=False, header=False)
 
 
 

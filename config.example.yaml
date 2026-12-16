@@ -1,0 +1,51 @@
+# ---------------------------------------------------------------------------
+# qrgrader workspace configuration: <workspace>/config/config.yaml
+#
+# Read by:  qrworkspace (--upload / --push / --pull / --commit)
+#           the rubric GUI's "upload to Google Sheets" button (rubric.py)
+#
+# NOTE: qrworkspace rewrites this file with yaml.dump() after every
+#       sync, so these comments and the key order are lost on first
+#       use. Keep this file as a reference copy.
+# ---------------------------------------------------------------------------
+
+# Google Sheets workbook that the rubric GUI uploads result CSVs into.
+# Give the workbook's TITLE exactly as it appears in Google Sheets,
+# not its ID or URL: it is opened with gspread's gc.open(title).
+# Each CSV becomes a worksheet named after the file
+# (e.g. results/xls/111111_table.csv -> sheet "111111_table").
+# "none" turns uploads off: the GUI shows "No workbook specified".
+workbook: "FI 2026-27 Calificaciones"
+
+# Google Drive ID of the folder that mirrors this workspace.
+# - Filled in for you by `qrworkspace --upload`.
+# - `-i/--folder-id <ID>` on any command overrides it AND is saved here.
+# - Used by --push, --pull and --commit.
+# The ID is the last part of the folder's URL:
+#   https://drive.google.com/drive/folders/<FOLDER_ID>
+folder_id: "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456"
+
+# Superuser: a single Google account e-mail.
+# That account gets full rights, but only when it also passes --force.
+# The special value "*" makes EVERY user a superuser, with or without
+# --force, which turns permission checks off. `qrworkspace -c` writes "*"
+# by default, so set a real address before you share the workspace.
+su: "teacher@example.com"
+
+# Per-user permissions: e-mail -> list of entries.
+#   "*"          full rights: may --upload, and --push / --pull everything.
+#   <file path>  path relative to the workspace root. With --push the user
+#                uploads ONLY these files (exact per-file match, so
+#                directories do NOT work here). With --pull these files are
+#                NOT downloaded, so the user's local copies are kept
+#                (substring match).
+# Users not listed here cannot --upload or --push.
+# --pull and --commit do not check this list.
+owners:
+  dantard@unizar.es:
+    - "*"
+  grader1@example.com:
+    - results/xls/111111_table.csv
+    - results/xls/111111_questions.csv
+  grader2@example.com:
+    - results/xls/111111_raw.csv
