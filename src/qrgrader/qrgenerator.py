@@ -6,6 +6,7 @@ import argparse
 import os.path
 import re
 import sys
+import time  # Added by Claude: for the wait in the generation loop
 from multiprocessing import Manager
 from os import listdir
 
@@ -64,13 +65,12 @@ def main():
 
     if desired_pages != -1:
         print("WARNING: With -P option qrgenerator will generate a maximum of {} exams to get {} with {} pages".format(4 * number, number, desired_pages))
-        print("WARNING: With -P option qrgenerator may generate up to {} more exams than needed.".format(threads))
+        # Removed by Claude: warning "may generate up to -j more exams than needed" (no longer true)
 
     if number > 0:
-        clear = not args.get("append")
-        makedir(dir_generated, clear=clear)
-        makedir(dir_temp_generator, clear=clear)
-
+        # Changed by Claude: the folders are cleared after checking the source file (a
+        # wrong -f emptied generated/), and the check uses the folder of the file (it
+        # looked for the name alone in the current folder, so -f always failed)
         if filename is None:
             source = dir_source
             filename = dir_source + "main.tex"
@@ -78,9 +78,13 @@ def main():
             source = os.path.dirname(os.path.abspath(filename))
             filename = os.path.basename(filename)
 
-        if not os.path.exists(filename):
+        if not os.path.exists(os.path.join(source, filename)):
             print("ERROR: Source file {} does not exist".format(source + os.sep + filename))
             sys.exit(1)
+
+        clear = not args.get("append")
+        makedir(dir_generated, clear=clear)
+        makedir(dir_temp_generator, clear=clear)
 
         print("** Starting parallelized generation (using {} threads)".format(threads))
 
@@ -101,6 +105,11 @@ def main():
                     process.join()
                     processes.remove(process)
 
+                # Added by Claude: count also the exams still being generated, so that -P
+                # does not make more than needed; if one is discarded, another one is started
+                if len(os.listdir(dir_generated)) + len(processes) >= number + begin - 1:
+                    queue.release(); time.sleep(0.5); continue
+
                 print("Creating exam {}{:03d} ({:d} ready)".format(date, i, len(os.listdir(dir_generated))))
                 p = Generator(queue, filename, "{}{:03d}".format(date, i),
                               dir_temp_generator=dir_temp_generator,
@@ -118,6 +127,14 @@ def main():
             processes.clear()
 
             print("Done ({:d} exams generated).".format(len(os.listdir(dir_generated))))
+
+        # Added by Claude: if no exam was generated, stop here: generated.csv and
+        # questions.csv were emptied and it ended with "All Done"
+        created = ["{}{:03d}.pdf".format(date, j) for j in range(begin, i)]
+        if not any(os.path.exists(dir_generated + x) for x in created):
+            print("ERROR: no exam could be generated (see the messages above). "
+                  "generated.csv and questions.csv have not been changed")
+            sys.exit(1)
 
     if create_generated:
         print("Creating generated.csv file")
@@ -159,7 +176,10 @@ def main():
         w.close()
 
     if create_questions:
-        logs = [x for x in listdir(dir_temp_generator) if x.endswith(".log")]
+        # Changed by Claude: only the logs of exams that were generated (the log of a
+        # failed exam could be chosen, giving an incomplete questions.csv)
+        logs = [x for x in listdir(dir_temp_generator) if x.endswith(".log")
+                and os.path.exists(dir_generated + x[:-4] + ".pdf")]
 
         if len(logs) > 0:
             print("Creating questions csv file")

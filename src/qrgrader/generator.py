@@ -1,3 +1,4 @@
+import os  # Added by Claude: for remove_aux
 import shutil
 import subprocess
 import sys
@@ -42,11 +43,16 @@ class Generator(Process):
                                     '\\newcommand{{\\uniqueid}}{{{:s}}}\\input{{{:s}}}"'.format(self.uniqueid,
                                                                                                 self.source_filename.replace("\\", "/"))],
                                    stdout=subprocess.PIPE,
+                                   # Added by Claude: the error output (e.g. 'stringstring...' of the
+                                   # tools that draw the codes) went straight to the terminal
+                                   stderr=subprocess.STDOUT,
                                    universal_newlines=True,
                                    cwd=self.dir_source)
 
+        lines = []  # Added by Claude: to show the end of the output if LaTeX fails
         while True:
             output = process.stdout.readline()
+            lines.append(output)  # Added by Claude
             self.verbose and print(output.strip())
             if "MATCODE" in output.strip():
                 print(output)
@@ -64,12 +70,29 @@ class Generator(Process):
 
                     if this_one_done:
                         shutil.move(self.dir_temp_generator + str(self.uniqueid) + ".pdf", self.dir_generated + str(self.uniqueid) + ".pdf")
+                    else:
+                        self.remove_aux()  # Added by Claude: see remove_aux
 
                 else:
                     print(" * ERROR: Exam {} generation has finished with return code: {}".format(self.uniqueid, return_code))
+                    self.remove_aux()  # Added by Claude: see remove_aux
                 # Process has finished, read rest of the output
                 for output in process.stdout.readlines():
-                    (self.verbose or return_code != 0) and print(output.strip())
+                    lines.append(output)  # Changed by Claude: printed below
+                    self.verbose and print(output.strip())
+                # Added by Claude: the lines read before the end were lost, so the error
+                # was not shown. Now the last ones are, from the first error (!) if any
+                if return_code != 0 and not self.verbose:
+                    errors = [i for i, line in enumerate(lines) if line.startswith("!")]
+                    start = errors[0] if errors else len(lines) - 20
+                    print("".join(lines[max(0, start):start + 20]).rstrip())
 
                 break
         self.semaphore.release()
+
+    # Added by Claude: the .aux of a discarded (-P) or failed exam was read to create
+    # generated.csv, which then had the codes of exams that do not exist
+    def remove_aux(self):
+        aux = self.dir_temp_generator + str(self.uniqueid) + ".aux"
+        if os.path.exists(aux):
+            os.remove(aux)
