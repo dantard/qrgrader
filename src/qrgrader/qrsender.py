@@ -11,6 +11,7 @@ Ejemplo de fila en el CSV:
   Juan García, juan@example.com, "Hola Juan, tu nota es un 8...", /ruta/al/fichero_juan.pdf
 """
 
+from getpass import getpass
 import smtplib
 import csv
 import os
@@ -32,7 +33,6 @@ from qrgrader.common import StudentsData, Nia, get_workspace_paths, get_date
 SMTP_SERVER   = "smtp.gmail.com"        # Gmail. Outlook: smtp.office365.com
 SMTP_PORT     = 587
 REMITENTE     = "dantard@unizar.es"
-CONTRASENA    = "ibadwgsoirmfvngs"  # Ver nota al final
 # ──────────────────────────────────────────────
 
 
@@ -60,7 +60,7 @@ def crear_correo(remitente, destinatario, asunto, cuerpo, ruta_adjuntos=None):
     return msg
 
 
-def enviar_correos(alumno):
+def enviar_correos(alumno, contrasena):
     enviados  = 0
     fallidos  = 0
     errores   = []
@@ -69,7 +69,7 @@ def enviar_correos(alumno):
     with smtplib.SMTP(SMTP_SERVER, SMTP_PORT) as servidor:
         servidor.ehlo()
         servidor.starttls()
-        servidor.login(REMITENTE, CONTRASENA)
+        servidor.login(REMITENTE, contrasena)
 
         email    = alumno.get("email", "").strip()
         texto    = alumno.get("texto", "").strip()
@@ -92,6 +92,9 @@ def main():
     df.columns = ["uid", "id", "nia", "name", "group"]
     exams = df.loc[:, "uid"].tolist()
     row1, col = df.shape
+    # Never write the password in the code: the repository is public
+    contrasena = getpass(f"App password of {REMITENTE}: ")
+
     for index, row in df.iterrows():
         name = row["name"].strip()
         apellido, nombre = name.split(",")
@@ -100,7 +103,7 @@ def main():
                   "texto": f"Estimado/a CC/DC {apellido},\nen el adjunto encontrará su examen escaneado.\n\nReciba un cordial saludo.",
                   "ficheros": [f"{dir_publish}{row['uid']}.pdf"]
                   }
-        ok, msg = enviar_correos(alumno)
+        ok, msg = enviar_correos(alumno, contrasena)
         if ok:
             exams.remove(row["uid"])
             print(f"Enviado a {row['nia']} ({row['name']}) ({index+1}/{row1})")
