@@ -9,7 +9,7 @@ import numpy as np
 from PyQt5.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QCheckBox
 
 from PyQt5.QtCore import Qt, QObject, pyqtSignal, QTimer
-from PyQt5.QtGui import QPen, QKeySequence, QColor, QPalette
+from PyQt5.QtGui import QPen, QKeySequence, QColor, QPalette, QTransform
 from PyQt5.QtWidgets import QApplication, QInputDialog, QShortcut, QProgressDialog, QMessageBox, QPushButton, QMenu, \
     QComboBox
 from PyQt5.QtWidgets import QMainWindow, QHBoxLayout, QWidget, QTreeWidgetItem, QSplitter, QGraphicsRectItem, \
@@ -25,7 +25,8 @@ from qrgrader.filter_dialog import FilterDialog
 from qrgrader.utils import makedir, SortedSet
 from qrgrader.code import Code
 from qrgrader.code_set import CodeSet
-from qrgrader.common import check_workspace, get_workspace_paths, Questions, StudentsData, get_prefix, Nia
+from qrgrader.common import check_workspace, get_workspace_paths, Questions, StudentsData, get_prefix, Nia, Rotations, \
+    get_workspace_path
 from qrgrader.pdf_tree import PDFTree, NumericTreeWidgetItem
 from qrgrader.rubric import Rubric
 
@@ -124,6 +125,9 @@ class MainWindow(QMainWindow):
         self.xls_questions = Questions(self.dir_xls + self.prefix + "questions.csv")
         self.xls_data = StudentsData(self.dir_xls + self.prefix + "data.csv")
         self.xls_nia = Nia(self.type_n)
+        self.rotations = Rotations(get_workspace_path("config") + "config.yaml")
+        self.rotations.load()
+        self.rotated_document = None
 
         self.central_widget = QWidget()
         self.main_layout = QVBoxLayout()
@@ -342,6 +346,19 @@ class MainWindow(QMainWindow):
 
         for rubric in self.rubrics:
             rubric.lock(self.locked)
+
+    def contextMenuEvent(self, event):
+        pos = self.swik.view.mapFrom(self, event.pos())
+        item = self.swik.view.get_item_at_position(pos, SwikPage)
+        if item is not None:
+            menu = QMenu(self)
+            right_action = menu.addAction("Rotate Page Right")
+            left_action = menu.addAction("Rotate Page Left")
+            action = menu.exec_(self.mapToGlobal(event.pos()))
+            if action == right_action:
+                self.rotate_page(item.index, 90)
+            elif action == left_action:
+                self.rotate_page(item.index, -90)
 
     def rubric_tab_changed(self, index):
         rubric = self.get_current_rubric()
@@ -595,7 +612,46 @@ class MainWindow(QMainWindow):
             self.exam_id_lbl.set()
 
 
+    # PAGE ROTATION
+    # Only the view is rotated: neither the PDF file nor the position of the codes
+    # change. The angle of each page is the same for all the exams (see Rotations).
+
+    def rotate_page(self, index, angle):
+        self.rotations.rotate(index + 1, angle)
+        self.rotations.save()
+        self.show_rotated_page(index, angle)
+        self.swik.view.move_to_page(index)
+
+    def show_rotated_page(self, index, angle):
+        page = self.swik.renderer.document[index]
+        page.set_rotation((page.rotation + angle) % 360)
+        self.swik.renderer.page_updated.emit(index, True)
+
+        # The marks must follow the page
+        for item in self.swik.view.get_page(index).childItems():
+            if isinstance(item, Mark):
+                item.setTransform(self.get_rotation_transform(index))
+
+    def restore_rotations(self):
+        # Just once for each opened document
+        if self.rotated_document is self.swik.renderer.document:
+            return
+        self.rotated_document = self.swik.renderer.document
+        for index in range(self.swik.renderer.get_document_length()):
+            angle = self.rotations.get(index + 1)
+            if angle != 0:
+                self.show_rotated_page(index, angle)
+
+    def get_rotation_transform(self, index):
+        """From the position of a code to its position in the page as it is shown"""
+        angle = self.rotations.get(index + 1)
+        size = self.swik.renderer.get_page_size(index)
+        x = size.width() if angle in (90, 180) else 0
+        y = size.height() if angle in (180, 270) else 0
+        return QTransform().translate(x, y).rotate(angle)
+
     def load_finished(self):
+        self.restore_rotations()
         self.process_exam()
         self.update_labels()
         for rubric in self.rubrics:
@@ -637,12 +693,14 @@ class MainWindow(QMainWindow):
         exam_codes = self.type_a.select(exam=exam_id)
 
         for index in range(self.swik.renderer.get_document_length()):
+            transform = self.get_rotation_transform(index)
             page_codes_type_a = self.type_a.select(exam=exam_id, pdf_page=index + 1)
             # type_a = page_codes.select(type=Code.TYPE_A)
             for code in page_codes_type_a:
                 r = Mark(code)
                 r.signal.double_click.connect(self.code_clicked)
                 r.setParentItem(self.swik.view.get_page(index))
+                r.setTransform(transform)
                 marks[code] = r
                 if code.marked:
                     if self.xls_questions.get_mark_value(code, exam_codes) > 0:
@@ -658,6 +716,7 @@ class MainWindow(QMainWindow):
                 r = Mark(code)
                 r.signal.double_click.connect(self.code_clicked)
                 r.setParentItem(self.swik.view.get_page(index))
+                r.setTransform(transform)
                 if code.marked:
                     r.setPen(QPen(Qt.magenta, 2))
 

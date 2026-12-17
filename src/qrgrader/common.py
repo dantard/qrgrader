@@ -2,6 +2,7 @@ import os
 import sys
 
 import pandas
+import yaml
 from pandas import DataFrame
 
 from qrgrader.code import Code
@@ -74,6 +75,44 @@ def check_workspace():
 def get_prefix():
     date = get_date()
     return str(date) + "_"
+
+
+class Rotations:
+    """Angle (90, 180, 270) of the pages that the user has rotated in the GUI.
+    They are the same for all the exams: 'rotations' ({page: angle}) in config/config.yaml"""
+
+    def __init__(self, filename):
+        self.filename = filename
+        self.angles = {}
+
+    def _read_config(self):
+        if not os.path.exists(self.filename):
+            return {}
+        with open(self.filename, "r", encoding="utf-8") as f:
+            return yaml.safe_load(f) or {}
+
+    def load(self):
+        self.angles = self._read_config().get("rotations") or {}
+
+    def save(self):
+        # Read it again in order to keep the rest of the configuration
+        config = self._read_config()
+        config.pop("rotations", None)
+        if self.angles:
+            config["rotations"] = self.angles
+        os.makedirs(os.path.dirname(self.filename), exist_ok=True)
+        with open(self.filename, "w", encoding="utf-8") as f:
+            yaml.dump(config, f)
+
+    def get(self, page):
+        return self.angles.get(page, 0)
+
+    def rotate(self, page, angle):
+        angle = (self.get(page) + angle) % 360
+        if angle == 0:
+            self.angles.pop(page, None)
+        else:
+            self.angles[page] = angle
 
 
 class Questions:
