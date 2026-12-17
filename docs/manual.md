@@ -285,6 +285,42 @@ Here `brief` is more important than in the other questions: it is the name you w
 when you grade it ([chapter 9](#9-grading-open-questions)). Use a different one in each
 open question.
 
+### One file for each question
+
+You can keep your questions in separate files, like a question bank, and choose which ones
+go in each exam. Put them in a folder inside `source`, for example `quiz`. This would be
+`quiz/sum.tex`:
+
+```latex
+\question[score=0.5, penalty=0.125, brief=\brief]{\quid}
+{
+How much is $2+2$?}
+{4}
+{3}
+{5}
+{22}
+```
+
+Write `\quid` and `\brief` exactly like that. The program replaces them with the number of
+the question and the name of the file (`sum`). Then, load the files in `main.tex`, without
+`.tex`:
+
+```latex
+\addquestion{quiz/sum}
+\addquestion{quiz/average}
+```
+
+The first one is question 1, the second one is question 2, and so on. A file can also have
+an open question or a whole [group](#4-groups-of-questions), with `\quid` as its number.
+
+- Once the exam is printed, do not add, remove or reorder these lines: the numbers would
+  change, and the answers would be graded as those of other questions.
+- If you also have questions in `main.tex`, give them numbers that are not used by the
+  files, or write `\setcounter{qnc}{20}` before the first `\addquestion` to start in 21.
+- Figures are looked for from `source`: write `quiz/photo.png`, not `photo.png`.
+
+The sample exam has an example of a question and another one of a group.
+
 ### The options of the exam
 
 They go in `\begin{exam}[...]`, separated by commas.
@@ -466,7 +502,9 @@ Write these options in `\begin{questiongroup}[...]`:
 - `compact=yes` puts the questions close together. Normally they are spread out to fill the
   page. If the group does not fit on a page, it continues on the next one, but a question
   is never separated from its answers.
-- `newpage=yes` starts the group on a new page. Normally it continues on the same one.
+- `together=yes` keeps the group on one page: if it does not fit in what is left of the
+  page, the whole group goes to the next one. Only a group longer than a page is split.
+- `newpage=yes` always starts the group on a new page. Normally it continues on the same one.
 - `ordered=no` also shuffles the questions inside the group. Do not use it if one question
   needs the result of the previous one.
 - `brief=code` gives names to the questions: `code1`, `code2`...
@@ -825,7 +863,7 @@ Their rubrics have not been uploaded. Press *Upload* in each one.
 | Option | Values | If you do not write it |
 |---|---|---|
 | `shuffle` | `all`, `questions`, `answers`, `off` | `all` |
-| `style` | `matrix`, `horizontal`, `list` | `matrix` |
+| `style` | `matrix`, `horizontal`, `list` | `list` |
 | `encode` | `yes`, `no` | `no` |
 | `showcorrect` | `yes`, `no` | `no` |
 | `showbrief` | `yes`, `no` | `no` |
@@ -851,6 +889,7 @@ Their rubrics have not been uploaded. Press *Upload* in each one.
 | `brief` | Short name. Its questions add 1, 2, 3... |
 | `style` | Layout of all its questions |
 | `compact=yes` | Put its questions close together instead of filling the page |
+| `together=yes` | If the group does not fit on the page, move all of it to the next one |
 | `newpage=yes` | Start the group on a new page |
 | `ordered=no` | Shuffle its questions too |
 | `shownum=no` | The group has no number, and its questions are numbered as the others |
@@ -876,6 +915,7 @@ The old way of writing groups still works. Each question has its own number, and
 | `\wordingfig{before}{size}{file}{after}` | Picture in a stem |
 | `\responsefig{size}{file}` | Picture as an answer |
 | `\codebox{...}`, `\usecode{name}` | Code |
+| `\addquestion{folder/file}` | Load a question or a group from its own file |
 | `\emptypage{number}{text}` | Extra page, for calculations |
 
 ### Commands

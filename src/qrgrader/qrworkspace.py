@@ -115,6 +115,14 @@ def main():
         with open(dir_source + "qrgrader.sty", "w", encoding='utf-8') as f:
             f.write(get_resource("qrgrader.sty"))
 
+        # Questions loaded by main.tex with \addquestion. Those of the user are not replaced
+        makedir(dir_source + "quiz")
+        for name in ("sample-question.tex", "sample-group.tex"):
+            filename = dir_source + "quiz" + os.sep + name
+            if not os.path.exists(filename):
+                with open(filename, "w", encoding='utf-8') as f:
+                    f.write(get_resource("quiz" + os.sep + name))
+
         config={"workbook": "none", "folder_id": "none", "su": "*", "owners": {}}
         with open(dir_config + "config.yaml", "w", encoding='utf-8') as f:
             yaml.dump(config, f)

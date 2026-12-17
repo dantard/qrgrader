@@ -304,11 +304,13 @@
 }
 
 % newpage=no keeps the group in the current page if there is room for it
+% together=yes moves the whole group to the next page if it does not fit in the current one
 % compact=yes does not spread its questions over the page: the free space goes after the group
 % shownum=yes numbers the group (10) and its questions (10.1, 10.2...)
 % shownum=no  prints no number and its questions are numbered as the others
-\newkeycommand*\mainquestion[brief=, a=, b=, c=, penalty=, enum newpage={yes,no}, enum shownum={yes,no}, enum compact={no,yes}][3]
+\newkeycommand*\mainquestion[brief=, a=, b=, c=, penalty=, enum newpage={yes,no}, enum shownum={yes,no}, enum compact={no,yes}, enum together={no,yes}][3]
 {
+        \ifnum\pdfstrcmp{\commandkey{together}}{yes}=0 \expandafter\gdef\csname qr@together@#1\endcsname{}\fi
         \ifnum\pdfstrcmp{\commandkey{compact}}{yes}=0 \expandafter\gdef\csname qr@compact@#1\endcsname{}\fi
         \def\qr@groupscore{}%
         \ifcommandkey{a}{%
@@ -329,10 +331,11 @@
         \qr@groupvalue{#1}
         \qr@setvalue{\qr@grouprandom}{#1}{0}
         \DTLnewrow{list}%
-        \DTLnewdbentry{list}{id}{#1}%
         \DTLnewdbentry{list}{label}{#3}%
         \DTLnewdbentry{list}{qa}{#2}%
         \dtlexpandnewvalue
+            % Expanded, because #1 may be \quid, which changes in the next \addquestion
+            \DTLnewdbentry{list}{id}{#1}
             \DTLnewdbentry{list}{main}{#1}
             \DTLnewdbentry{list}{shownum}{\commandkey{shownum}}
             \DTLnewdbentry{list}{score}{\ifx\qr@groupscore\@empty\else\textbf{\qr@groupscore\space}\fi}
@@ -385,7 +388,7 @@
 % Name of a question for the user: 8.1 instead of the number in the codes
 \newcommand{\qr@idname}[1]{\ifcsname qr@name@\number#1\endcsname\csname qr@name@\number#1\endcsname\else#1\fi}
 
-\newkeycommand*\qr@begingroup[brief=, a=, b=, c=, penalty=, enum newpage={no,yes}, enum shownum={yes,no}, enum compact={no,yes},
+\newkeycommand*\qr@begingroup[brief=, a=, b=, c=, penalty=, enum newpage={no,yes}, enum shownum={yes,no}, enum compact={no,yes}, enum together={no,yes},
  enum style={default,list,matrix,horizontal}, enum ordered={yes,no}][3]
 {%
     \qr@useid{#1}{group}%
@@ -393,7 +396,7 @@
     \xdef\qr@groupid{#1}%
     \xdef\qr@groupbrief{\commandkey{brief}}%
     \xdef\qr@subkeys{main=#1, style=\commandkey{style}, ordered=\commandkey{ordered}}%
-    \edef\qr@groupkeys{newpage=\commandkey{newpage}, shownum=\commandkey{shownum}, compact=\commandkey{compact}%
+    \edef\qr@groupkeys{newpage=\commandkey{newpage}, shownum=\commandkey{shownum}, compact=\commandkey{compact}, together=\commandkey{together}%
         \ifcommandkey{brief}{, brief=\commandkey{brief}}{}%
         \ifcommandkey{a}{, a=\commandkey{a}}{}%
         \ifcommandkey{b}{, b=\commandkey{b}}{}%
@@ -521,20 +524,37 @@
     \xdef\qr@groupnumber{\arabic{\@enumctr}}%
     \setcounter{qr@sub}{0}%
 }
-% Free space after each question. In a compact group there is none between its
-% questions: it is added after the group, when a row of another group is found
-\newcommand{\qr@pending}{}% compact group whose space has not been added yet
+% Free space after each question, where the page can also end. In a compact group
+% there is none between its questions: it is added after the group, when a row of
+% another group is found.
+% LaTeX ends the page at the last of the points with the lowest penalty. In a
+% together group the points between its questions have a penalty, so the whole group
+% goes to the next page if it does not fit, and it is split only if it is longer
+% than a page.
+\newcommand{\qr@pending}{}% compact or together group that has not been closed yet
+\newcommand{\qr@pagepoint}{\vfil\penalty0\vfilneg}% the page can end here, without stretching it
 \newcommand{\qr@endquestion}{%
+    \ifcsname qr@together@\theMain\endcsname
+        \endgraf\xdef\qr@pending{\theMain}%
+        \ifnum\pdfstrcmp{\theMain}{\theIdOrig}=0 \nobreak\else\penalty200 \fi
+    \fi
     \ifcsname qr@compact@\theMain\endcsname
         \endgraf\xdef\qr@pending{\theMain}%
         % The page can end after any question, but not after the common text
-        \ifnum\pdfstrcmp{\theMain}{\theIdOrig}=0 \nobreak\else\allowbreak\fi
+        \ifnum\pdfstrcmp{\theMain}{\theIdOrig}=0 \nobreak
+        \else
+            \ifcsname qr@together@\theMain\endcsname\else\allowbreak\fi
+        \fi
     \else
         \vfill
     \fi
 }
-\newcommand{\qr@closecompact}{%
-    \ifx\qr@pending\@empty\else \vfill\gdef\qr@pending{}\fi
+\newcommand{\qr@closegroup}{%
+    \ifx\qr@pending\@empty\else
+        \ifcsname qr@together@\qr@pending\endcsname\qr@pagepoint\fi
+        \ifcsname qr@compact@\qr@pending\endcsname\vfill\fi
+        \gdef\qr@pending{}%
+    \fi
 }
 % \item with the number of the current question
 \newcommand{\qr@item}{%
@@ -619,7 +639,10 @@
                         %%
                         % Add new page if newpage specified
                         %%
-                        \ifnum\pdfstrcmp{\theMain}{\qr@pending}=0 \else\qr@closecompact\fi
+                        \ifnum\pdfstrcmp{\theMain}{\qr@pending}=0 \else
+                            \qr@closegroup
+                            \ifcsname qr@together@\theMain\endcsname\endgraf\qr@pagepoint\fi
+                        \fi
                         \stepcounter{cnt}
                         \ifnum\value{cnt}>\commandkey{newpage}
                             \setcounter{cnt}{1}
@@ -861,7 +884,7 @@
                         \fi
                         \qr@endquestion
                 }
-                \qr@closecompact
+                \qr@closegroup
         %%%
         \end{enumerate}
         %%%
@@ -910,7 +933,10 @@
 }
 
 
-\newcommand{\IDMatrix}[4]{%
+% \IDMatrix{width}{infix}{label}{rows}: {rows} is optional, 6 if it is not given
+% (old exams have only three arguments)
+\newcommand{\IDMatrix}[3]{\@ifnextchar\bgroup{\qr@IDMatrix{#1}{#2}{#3}}{\qr@IDMatrix{#1}{#2}{#3}{6}}}
+\newcommand{\qr@IDMatrix}[4]{%
   % #1 = framebox width (unused, kept for compatibility)
   % #2 = code infix
   % #3 = row label prefix
@@ -1025,15 +1051,16 @@
 \newcounter{qnc}
 
 
+% \addquestion{folder/file} loads a question, or a whole group, from its own file.
+% There: \quid = its number (1, 2, 3... in the order of the \addquestion commands)
+%        \brief = name of the file, without the folder
+% To start in another number, e.g. 21: \setcounter{qnc}{20}
 \newcommand{\addquestion}[1]{%
   \stepcounter{qnc}%
   \def\quid{\theqnc}% 
   \StrBehind{#1}{/}[\brief]%
   \input{#1}%
 }
-
-% Same as \usecode, for the file loaded by \addquestion
-\newcommand{\usecodex}{\usecode{\brief}}
 
 \endinput
 %%

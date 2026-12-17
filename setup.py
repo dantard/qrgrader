@@ -43,7 +43,7 @@ setup(
         ],
     },
     package_data={
-        "qrgrader": ["latex/*"],
+        "qrgrader": ["latex/*", "latex/quiz/*"],
     },
     include_package_data=True,
 )

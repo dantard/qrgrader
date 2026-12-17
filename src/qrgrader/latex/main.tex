@@ -1,5 +1,20 @@
-% Sample exam: shows every kind of question supported by qrgrader.sty.
-% Remove what you do not need and replace the texts with your own.
+% Sample exam: all the kinds of questions of qrgrader.sty, from the simplest one to
+% the most complex one. Remove what you do not need and write your own texts.
+%
+% ALL THE OPTIONS ARE WRITTEN HERE, even those with their default value, so that you
+% can see them. You can leave out any option that you do not want to change: for
+% example, \question[score=0.5]{1}... is enough for question 1.
+% An option without value (penalty=) is the same as not writing it.
+%
+%   PART 1. Normal questions ........................  1 -  5
+%   PART 2. Formulas, figures and code ..............  6 - 10
+%   PART 3. Groups, each question with its score .... 11 - 13
+%   PART 4. Position of the groups in the page ...... 14 - 16
+%   PART 5. Groups with only one score .............. 17 - 18
+%   PART 6. Group without number .................... 19
+%   PART 7. Questions in their own files ............ 21 - 22
+%   PART 8. Open questions .......................... 23 - 25
+%   PART 9. Extra page .............................. 26
 \documentclass[a4paper, oneside, spanish]{article}
 
 % Add 'draft' for faster previews: [aztec, draft]. Codes are NOT printed in
@@ -28,32 +43,53 @@ def average(values):
     % {unused}{\uniqueid}{row label}{number of figures of the student ID}
     \IDMatrix{0.6cm}{\uniqueid}{Student ID figure}{5}
 
-    % Options of the exam:
-    %   shuffle     = off | all | questions | answers
-    %   style       = matrix | list | horizontal   (default style of the questions)
-    %   showcorrect = no | yes   (tick the correct answers)
-    %   showbrief   = no | yes   (print number and brief of each question)
-    %   encode      = yes        (hide the position of the key in the codes)
-    %   first       = number added to the question ids (default 1)
-    %   newpage     = questions per page (default 100)
-    \begin{exam}[shuffle=off, style=matrix, showcorrect=no, showbrief=no, encode=yes]
+    % Options of the exam (* = value if it is not written):
+    %   style       = default* | matrix | list | horizontal   style of the questions
+    %                 (default is list)
+    %   shuffle     = all* | questions | answers | off
+    %   first       = number added to the ids, minus 1 (1*)
+    %   newpage     = questions per page (100*)
+    %   showcorrect = no* | yes   tick the correct answers
+    %   showbrief   = no* | yes   print the number and brief of each question
+    %   encode      = no* | yes   hide the position of the key in the codes.
+    %                             Use always yes in a real exam
+    \begin{exam}[style=matrix, shuffle=off, first=1, newpage=100,
+                 showcorrect=no, showbrief=no, encode=yes]
 
-        %%%%%%%%%%%%%%%% CLOSED QUESTIONS %%%%%%%%%%%%%%%%
+        %%%%%%%%%%%%%%%% PART 1. NORMAL QUESTIONS %%%%%%%%%%%%%%%%
         %
         % \question[options]{id}{stem}{answer a}{answer b}{answer c}{answer d}
-        % Start the stem on a new line to get a space after the score.
-        % The ids must be unique. The key is answer a unless 'correct' is given.
+        %
+        % The ids must be different. Start the stem on a new line to get a space
+        % after the score. Options (* = value if it is not written):
+        %   score   = points if it is right
+        %   penalty = points subtracted if it is wrong, without minus sign
+        %   brief   = short name, to recognise the question in the sheet
+        %   correct = a* | b | c | d   the right answer
+        %   style   = default* | matrix | list | horizontal   (default: that of the exam)
+        %   shownum = yes* | no (without number) | none (only the answers)
+        % There are two more, main and ordered, only for the old \mainquestion.
 
-        % Default style of the exam (matrix)
-        \question[score=0.5, penalty=0.125, brief=matrix]{1}
+        % 1. The simplest question: wrong answers do not subtract
+        \question[score=0.5, penalty=, brief=normal, correct=a, style=default, shownum=yes]{1}
         {
-        \textbf{Matrix style}: answers in two columns. How much is $2+2$?}
+        \textbf{Normal question}. How much is $2+2$?}
         {4}
         {3}
         {5}
         {22}
 
-        \question[score=0.5, penalty=0.125, brief=horizontal, style=horizontal]{2}
+        % 2. With penalty
+        \question[score=0.5, penalty=0.125, brief=penalty, correct=a, style=matrix, shownum=yes]{2}
+        {
+        \textbf{With penalty}: wrong answers subtract. Is $0$ an even number?}
+        {Yes}
+        {No}
+        {Only in binary}
+        {It is not a number}
+
+        % 3. Four short answers in one row
+        \question[score=0.5, penalty=0.125, brief=horizontal, correct=a, style=horizontal, shownum=yes]{3}
         {
         \textbf{Horizontal style}: four short answers in one row. How much is $\sqrt{81}$?}
         {9}
@@ -61,7 +97,8 @@ def average(values):
         {$\pm 3$}
         {40.5}
 
-        \question[score=0.5, penalty=0.125, brief=list, style=list]{3}
+        % 4. One answer per row, for long answers
+        \question[score=0.5, penalty=0.125, brief=list, correct=a, style=list, shownum=yes]{4}
         {
         \textbf{List style}: one answer per row, for long answers. What is a compiler?}
         {A program that translates source code into another language, usually machine code}
@@ -69,8 +106,8 @@ def average(values):
         {A program that organises the files stored on the hard disk of the computer}
         {A device that connects the computer to the local network}
 
-        % The key is not the first answer
-        \question[score=0.5, penalty=0.125, brief=correct, correct=c]{4}
+        % 5. The right answer is not the first one
+        \question[score=0.5, penalty=0.125, brief=correct, correct=c, style=matrix, shownum=yes]{5}
         {
         \textbf{Key in another position} (\texttt{correct=c}). Which one is a prime number?}
         {21}
@@ -78,17 +115,10 @@ def average(values):
         {29}
         {33}
 
-        % No penalty
-        \question[score=0.25, brief=nopenalty]{5}
-        {
-        \textbf{Without penalty}: wrong answers do not subtract. Is $0$ an even number?}
-        {Yes}
-        {No}
-        {Only in binary}
-        {It is not a number}
+        %%%%%%%%%%%%%%%% PART 2. FORMULAS, FIGURES AND CODE %%%%%%%%%%%%%%%%
 
-        % Formulas in the answers
-        \question[score=0.5, penalty=0.125, brief=formulas]{6}
+        % 6. Formulas in the answers
+        \question[score=0.5, penalty=0.125, brief=formulas, correct=a, style=matrix, shownum=yes]{6}
         {
         \textbf{Formulas in the answers}. The derivative of $f(x)=x^2 e^{x}$ is:}
         {$\displaystyle (x^2+2x)\,e^{x}$}
@@ -96,16 +126,17 @@ def average(values):
         {$\displaystyle x^2 e^{x}$}
         {$\displaystyle \frac{2x}{e^{x}}$}
 
-        % Figure in the stem: \wordingfig{text before}{size}{file}{text after}
-        \question[score=0.5, penalty=0.125, brief=figure, style=horizontal]{7}
+        % 7. Figure in the stem: \wordingfig{text before}{size}{file}{text after}
+        %    Put your figures in the same folder as this file
+        \question[score=0.5, penalty=0.125, brief=figure, correct=a, style=horizontal, shownum=yes]{7}
         {\wordingfig{\textbf{Figure in the stem}. Look at the figure:}{width=4cm}{example-image-a}{Which letter is shown?}}
         {A}
         {B}
         {C}
         {D}
 
-        % Figures in the answers: \responsefig{width}{file}
-        \question[score=0.5, penalty=0.125, brief=figures, style=horizontal]{8}
+        % 8. Figures in the answers: \responsefig{width, from 0 to 1}{file}
+        \question[score=0.5, penalty=0.125, brief=figures, correct=a, style=horizontal, shownum=yes]{8}
         {
         \textbf{Figures in the answers}. Which figure shows the letter B?}
         {\responsefig{0.7}{example-image-b}}
@@ -113,8 +144,16 @@ def average(values):
         {\responsefig{0.7}{example-image-c}}
         {\responsefig{0.7}{example-image}}
 
-        % Code listing in the stem: \usecode{name}
-        \question[score=0.5, penalty=0.125, brief=listing]{9}
+        % 9. Figures in the stem and in the answers
+        \question[score=0.5, penalty=0.125, brief=bothfigures, correct=a, style=matrix, shownum=yes]{9}
+        {\wordingfig{\textbf{Figures in the stem and in the answers}. Look at the figure:}{width=3cm}{example-image-b}{Which letter is the next one?}}
+        {\responsefig{0.2}{example-image-c}}
+        {\responsefig{0.2}{example-image-a}}
+        {\responsefig{0.2}{example-image-b}}
+        {\responsefig{0.2}{example-image}}
+
+        % 10. Code in the stem: \usecode{name}, saved at the beginning of this file
+        \question[score=0.5, penalty=0.125, brief=listing, correct=a, style=matrix, shownum=yes]{10}
         {
         \textbf{Code listing} (\texttt{\textbackslash usecode}). What does the function return for \texttt{[1, 2, 6]}?
         \usecode{average}}
@@ -123,98 +162,279 @@ def average(values):
         {2}
         {An error}
 
-        %%%%%%%%%%%%%%%% GROUPED QUESTIONS %%%%%%%%%%%%%%%%
+        %%%%%%%%%%%%%%%% PART 3. GROUPS, EACH QUESTION WITH ITS SCORE %%%%%%%%%%%%%%%%
         %
-        % \begin{questiongroup}[options]{number}{title}{common text}
+        % \begin{questiongroup}[options]{id}{title}{common text}
         %     \sub[options]{stem}{a}{b}{c}{d}
         % \end{questiongroup}
         %
-        % Only the group has a number, as any other question. On paper its questions
-        % are 10.1, 10.2... They stay together when the exam is shuffled, in this
-        % order (use ordered=no to shuffle them too).
+        % Only the group has an id. Its questions are 11.1, 11.2... and they are
+        % always printed together, after the common text.
         % DO NOT add, remove or reorder any \sub between printing and grading.
         %
-        % Options of the group:
-        %   style      -> that of all its questions
-        %   brief=code -> the briefs of its questions are code1, code2...
-        %   newpage=yes -> start the group in a new page
-        %   compact=yes -> do not spread its questions over the page
-        %   shownum=no -> the group has no number and its questions are numbered
-        %                 as the other ones
+        % Options of the group (* = value if it is not written):
+        %   brief      = short name. Its questions are code1, code2...
+        %   a, b, c, penalty = only one score for the group, see PART 5
+        %   style      = default* | matrix | list | horizontal   that of its questions
+        %   ordered    = yes* | no   no: its questions are shuffled too
+        %   shownum    = yes* | no   no: the group has no number and its questions are
+        %                            numbered as the other ones
+        %   newpage    = no* | yes   yes: the group always starts a new page
+        %   together   = no* | yes   yes: if the group does not fit in the page, all of
+        %                            it goes to the next one
+        %   compact    = no* | yes   yes: its questions are not spread over the page
         %
-        % \codebox[height=, width=]{...}: ';' starts a new line, '...' indents
+        % The options of \sub are those of \question, but main and ordered must not
+        % be used. If style and brief are not written, they are those of the group
+        % (do not write style=default: it is the style of the exam).
 
-        % INDEPENDENT QUESTIONS: each one has its own score. In the sheet they
-        % are the questions 10.1, 10.2, 10.3 and 10.4.
-
-        \begin{questiongroup}[brief=code, style=horizontal]{10}
-        {\textbf{Grouped questions}: the following questions refer to this code}
+        % 11. The simplest group. \codebox[height=, width=]{...}: ';' starts a new
+        %     line and '...' indents
+        \begin{questiongroup}[brief=code, a=, b=, c=, penalty=, style=horizontal, ordered=yes,
+                              shownum=yes, newpage=no, together=no, compact=no]{11}
+        {\textbf{Group}: the following questions refer to this code}
         {\codebox{x = 3;while x > 0:;...print(x);...x = x - 1;print("end")}}
 
-            \sub[score=0.5, penalty=0.125, style=matrix]{How many lines are printed in total?}
+            \sub[score=0.5, penalty=0.125, brief=code1, correct=a, style=matrix, shownum=yes]
+            {How many lines are printed in total?}
             {4}{3}{2}{It never ends}
 
-            \sub[score=0.5, penalty=0.125]{Which is the final value of \texttt{x}?}
+            \sub[score=0.5, penalty=0.125, brief=code2, correct=a, style=horizontal, shownum=yes]
+            {Which is the final value of \texttt{x}?}
             {0}{1}{3}{-1}
 
-            % shownum:
-            %   no   -> the question is printed without its number
-            %   none -> only the answers are printed: no number, score or stem
-            \sub[score=0.25, shownum=no]
-            {\textbf{Without number} (\texttt{shownum=no}). Which is the first value printed?}
-            {3}{2}{0}{end}
+        \end{questiongroup}
 
-            \sub[score=0.25, shownum=none]{Not printed}
+        % 12. Figures in the common text, in a stem and in the answers
+        \begin{questiongroup}[brief=letters, a=, b=, c=, penalty=, style=horizontal, ordered=yes,
+                              shownum=yes, newpage=no, together=yes, compact=no]{12}
+        {\textbf{Group with figures}: the following questions refer to this figure}
+        {\includegraphics[width=4cm]{example-image-a}}
+
+            \sub[score=0.5, penalty=0.125, brief=letters1, correct=a, style=horizontal, shownum=yes]
+            {Which letter is shown?}
+            {A}{B}{C}{D}
+
+            \sub[score=0.5, penalty=0.125, brief=letters2, correct=a, style=horizontal, shownum=yes]
+            {Which figure shows the next letter?}
+            {\responsefig{0.7}{example-image-b}}
+            {\responsefig{0.7}{example-image-a}}
+            {\responsefig{0.7}{example-image-c}}
+            {\responsefig{0.7}{example-image}}
+
+            \sub[score=0.5, penalty=0.125, brief=letters3, correct=a, style=horizontal, shownum=yes]
+            {\wordingfig{And now look at this one:}{width=2.5cm}{example-image-c}{How many letters are there between them?}}
+            {1}{0}{2}{3}
+
+        \end{questiongroup}
+
+        % 13. Questions without number (shownum=no) and without stem (shownum=none).
+        %     The number, score and stem of the last one are not printed, so they have
+        %     to be in the common text. In the sheet they are 13.1 and 13.2 anyway
+        \begin{questiongroup}[brief=hidden, a=, b=, c=, penalty=, style=horizontal, ordered=yes,
+                              shownum=yes, newpage=no, together=yes, compact=yes]{13}
+        {\textbf{Hidden numbers and stems}}
+        {The questions of this group have no number, and the second one has only the answers.}
+
+            \sub[score=0.25, penalty=, brief=hidden1, correct=a, style=horizontal, shownum=no]
+            {\textbf{Without number} (\texttt{shownum=no}). How much is $3 \cdot 3$?}
+            {9}{6}{3}{33}
+
+            \sub[score=0.25, penalty=, brief=hidden2, correct=a, style=horizontal, shownum=none]
+            {}
             {Only the}{answers are}{printed with}{no stem}
 
         \end{questiongroup}
 
-        % Blank space at the end of a group
-        \vfillquestion[main=10]{2cm}
+        %%%%%%%%%%%%%%%% PART 4. POSITION OF THE GROUPS IN THE PAGE %%%%%%%%%%%%%%%%
 
-        % ONLY ONE SCORE for the whole group, that is the question 11 in the sheet:
+        % 14. newpage=yes: it always starts a new page
+        \begin{questiongroup}[brief=newpage, a=, b=, c=, penalty=, style=matrix, ordered=yes,
+                              shownum=yes, newpage=yes, together=no, compact=no]{14}
+        {\textbf{Group in a new page} (\texttt{newpage=yes})}
+        {A car travels at 20 m/s during 10 s.}
+
+            \sub[score=0.5, penalty=0.125, brief=newpage1, correct=a, style=matrix, shownum=yes]
+            {Which is the distance travelled?}
+            {200 m}{2 m}{30 m}{20 m}
+
+            \sub[score=0.5, penalty=0.125, brief=newpage2, correct=a, style=matrix, shownum=yes]
+            {Which is its speed in km/h?}
+            {72 km/h}{20 km/h}{5.6 km/h}{200 km/h}
+
+        \end{questiongroup}
+
+        % Blank space at the end of the group given in main, e.g. for calculations
+        \vfillquestion[main=14]{2cm}
+
+        % 15. compact=yes: its questions are close together, and the free space of the
+        %     page goes after the group
+        \begin{questiongroup}[brief=compact, a=, b=, c=, penalty=, style=horizontal, ordered=yes,
+                              shownum=yes, newpage=no, together=no, compact=yes]{15}
+        {\textbf{Compact group} (\texttt{compact=yes})}
+        {Let $a = 2$ and $b = 5$.}
+
+            \sub[score=0.25, penalty=, brief=compact1, correct=a, style=horizontal, shownum=yes]
+            {How much is $a+b$?}
+            {7}{10}{3}{25}
+
+            \sub[score=0.25, penalty=, brief=compact2, correct=a, style=horizontal, shownum=yes]
+            {How much is $a \cdot b$?}
+            {10}{7}{25}{52}
+
+            \sub[score=0.25, penalty=, brief=compact3, correct=a, style=horizontal, shownum=yes]
+            {How much is $b-a$?}
+            {3}{$-3$}{7}{2}
+
+        \end{questiongroup}
+
+        % 16. together=yes: it does not fit in the rest of the page, so the whole group
+        %     goes to the next one. With together=no it would be split
+        \begin{questiongroup}[brief=together, a=, b=, c=, penalty=, style=horizontal, ordered=yes,
+                              shownum=yes, newpage=no, together=yes, compact=yes]{16}
+        {\textbf{Group in only one page} (\texttt{together=yes})}
+        {\includegraphics[width=5cm]{example-image}}
+
+            \sub[score=0.25, penalty=, brief=together1, correct=a, style=horizontal, shownum=yes]
+            {Which word is shown?}
+            {Image}{Figure}{Photo}{None}
+
+            \sub[score=0.25, penalty=, brief=together2, correct=a, style=horizontal, shownum=yes]
+            {How many letters does it have?}
+            {5}{4}{6}{7}
+
+            \sub[score=0.25, penalty=, brief=together3, correct=a, style=horizontal, shownum=yes]
+            {Which is its first letter?}
+            {I}{M}{E}{G}
+
+            \sub[score=0.25, penalty=, brief=together4, correct=a, style=horizontal, shownum=yes]
+            {Which is its last letter?}
+            {E}{G}{A}{I}
+
+        \end{questiongroup}
+
+        %%%%%%%%%%%%%%%% PART 5. GROUPS WITH ONLY ONE SCORE %%%%%%%%%%%%%%%%
+        %
         %   a, b, c: score if the first (a), the second (b) or the third (c) answer
         %            is marked in ALL the questions of the group. The order is that
         %            of this file, even if the answers are shuffled.
         %   penalty: subtracted for any other combination. The fourth answers must
-        %            always be wrong. If b or c are not given, they are wrong too.
+        %            always be wrong. If b or c have no value, they are wrong too.
         % The group is worth 0 if any of its questions is not answered.
-        % Its questions cannot have score or penalty.
+        % score and penalty of its questions must be empty, and correct is not used.
 
-        \begin{questiongroup}[a=2, b=1, penalty=0.5, brief=whole, style=horizontal]{11}
+        % 17. All the first answers: 2 points. All the second ones (wrong time, but the
+        %     rest is coherent with it): 1 point. Anything else: -0.5
+        \begin{questiongroup}[brief=whole, a=2, b=1, c=, penalty=0.5, style=horizontal, ordered=yes,
+                              shownum=yes, newpage=no, together=yes, compact=yes]{17}
         {\textbf{Group graded as a whole}: all the questions must be answered}
         {A ball is dropped from a height of 20 m. Use $g = 10$ m/s$^2$.}
 
-            \sub{How long does it take to reach the ground?}
+            \sub[score=, penalty=, brief=whole1, correct=a, style=horizontal, shownum=yes]
+            {How long does it take to reach the ground?}
             {2 s}{4 s}{1 s}{20 s}
 
-            \sub{With that time, which is its final speed?}
+            \sub[score=, penalty=, brief=whole2, correct=a, style=horizontal, shownum=yes]
+            {With that time, which is its final speed?}
             {20 m/s}{40 m/s}{10 m/s}{2 m/s}
 
-            \sub{With that speed and a mass of 1 kg, which is its final kinetic energy?}
+            \sub[score=, penalty=, brief=whole3, correct=a, style=horizontal, shownum=yes]
+            {With that speed and a mass of 1 kg, which is its final kinetic energy?}
             {200 J}{800 J}{50 J}{20 J}
 
         \end{questiongroup}
 
-        %%%%%%%%%%%%%%%% OPEN QUESTIONS %%%%%%%%%%%%%%%%
-        %
-        % \develquestion[options]{id}{title}{text} starts a new page.
-        % 'brief' is the name of the .scm file used to grade it: it must be unique.
+        % 18. Everything at once: only one score, with the three values, figures in the
+        %     common text, stems and answers, and a question without stem
+        \begin{questiongroup}[brief=all, a=2, b=1, c=0.5, penalty=0.5, style=horizontal, ordered=yes,
+                              shownum=yes, newpage=no, together=yes, compact=yes]{18}
+        {\textbf{Group graded as a whole, with figures}: all the questions must be answered}
+        {Choose one of the letters and answer all the questions about it.\\[2mm]
+         \includegraphics[width=2.5cm]{example-image-a}\quad
+         \includegraphics[width=2.5cm]{example-image-b}\quad
+         \includegraphics[width=2.5cm]{example-image-c}}
 
-        \develquestion[score=1.5, brief=open1]{12}
+            \sub[score=, penalty=, brief=all1, correct=a, style=horizontal, shownum=yes]
+            {Which letter have you chosen?}
+            {\responsefig{0.7}{example-image-a}}
+            {\responsefig{0.7}{example-image-b}}
+            {\responsefig{0.7}{example-image-c}}
+            {\responsefig{0.7}{example-image}}
+
+            \sub[score=, penalty=, brief=all2, correct=a, style=horizontal, shownum=yes]
+            {\wordingfig{Which is its position in the alphabet?}{width=2cm}{example-image}{The answer depends on your letter.}}
+            {1}{2}{3}{4}
+
+            \sub[score=, penalty=, brief=all3, correct=a, style=horizontal, shownum=none]
+            {}
+            {Next: B}{Next: C}{Next: D}{Next: A}
+
+        \end{questiongroup}
+
+        %%%%%%%%%%%%%%%% PART 6. GROUP WITHOUT NUMBER %%%%%%%%%%%%%%%%
+
+        % 19. shownum=no: its questions are numbered as the other ones, here 19 and 20.
+        %     That is why the next id is 21: so the ids are the numbers on paper.
+        %     In the sheet they are 19.1 and 19.2.
+        %     ordered=no: they are shuffled too, if the exam is
+        \begin{questiongroup}[brief=nonumber, a=, b=, c=, penalty=, style=horizontal, ordered=no,
+                              shownum=no, newpage=no, together=yes, compact=yes]{19}
+        {\textbf{Group without number} (\texttt{shownum=no})}
+        {Let $f(x) = x^2 - 4$.}
+
+            \sub[score=0.5, penalty=0.125, brief=nonumber1, correct=a, style=horizontal, shownum=yes]
+            {How much is $f(0)$?}
+            {$-4$}{0}{4}{2}
+
+            \sub[score=0.5, penalty=0.125, brief=nonumber2, correct=a, style=horizontal, shownum=yes]
+            {How much is $f(3)$?}
+            {5}{9}{$-1$}{2}
+
+        \end{questiongroup}
+
+        %%%%%%%%%%%%%%%% PART 7. QUESTIONS IN THEIR OWN FILES %%%%%%%%%%%%%%%%
+        %
+        % \addquestion{folder/file}, without .tex, loads a question or a whole group.
+        % You can have a folder with all your questions and choose those of each exam.
+        %
+        % The questions are numbered in the order of these commands: 1, 2, 3... Here
+        % they start in 21, because the previous numbers are already used. If all your
+        % questions are in files, remove the following line.
+        % DO NOT add, remove or reorder them between printing and grading.
+        \setcounter{qnc}{20}
+
+        \addquestion{quiz/sample-question} % 21
+        \addquestion{quiz/sample-group}    % 22
+
+        %%%%%%%%%%%%%%%% PART 8. OPEN QUESTIONS %%%%%%%%%%%%%%%%
+        %
+        % \develquestion[options]{id}{title}{text} always starts a new page, and they
+        % are always after the other questions. Options:
+        %   score = points of the question
+        %   brief = name of the .scm file used to grade it: they must be different
+
+        % 23. The simplest one
+        \develquestion[score=1.5, brief=open1]{23}
         {\textbf{Open question}}
         {Explain the difference between a list and a dictionary and write an example of each one.}
 
-        % Several parts: \wordingopn{part 1}{part 2}{part 3}
-        \develquestion[score=2, brief=open2]{13}
+        % 24. With a figure
+        \develquestion[score=1, brief=open2]{24}
+        {\textbf{Open question with a figure}}
+        {\wordingfig{Look at the figure:}{width=6cm}{example-image-a}{Describe what it shows.}}
+
+        % 25. Several parts: \wordingopn{part 1}{part 2}{part 3}
+        \develquestion[score=2, brief=open3]{25}
         {\textbf{Open question with several parts}}
         {\wordingopn
             {(a) Write a function that returns the largest value of a list.\vspace{5cm}}
             {(b) Modify it so that it also returns its position.\vspace{5cm}}
             {(c) Explain what happens if the list is empty.}}
 
-        % Extra page: \emptypage{id}{text}
-        \emptypage{90}{\textbf{Use this page for your calculations}}
+        %%%%%%%%%%%%%%%% PART 9. EXTRA PAGE %%%%%%%%%%%%%%%%
+
+        % 26. \emptypage[options]{id}{text}
+        \emptypage[brief=calculations]{26}{\textbf{Use this page for your calculations}}
 
     \end{exam}
 \end{document}

@@ -1,0 +1,16 @@
+% A whole group in its own file, loaded with \addquestion{quiz/sample-group}
+% The path of the figures starts in the folder of main.tex: quiz/photo.png
+\begin{questiongroup}[brief=\brief, a=, b=, c=, penalty=, style=horizontal, ordered=yes,
+                      shownum=yes, newpage=no, together=yes, compact=yes]{\quid}
+{\textbf{Group in a file} (\texttt{\textbackslash addquestion})}
+{\includegraphics[width=3cm]{example-image-b}}
+
+    \sub[score=0.5, penalty=0.125, brief=\brief1, correct=a, style=horizontal, shownum=yes]
+    {Which letter is shown?}
+    {B}{A}{C}{D}
+
+    \sub[score=0.5, penalty=0.125, brief=\brief2, correct=a, style=horizontal, shownum=yes]
+    {Which one is the next letter?}
+    {C}{B}{A}{D}
+
+\end{questiongroup}

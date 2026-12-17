@@ -1,0 +1,17 @@
+% A question in its own file, loaded with \addquestion{quiz/sample-question}
+%   \quid  = number of the question, assigned by \addquestion
+%   \brief = name of this file: sample-question
+% The name of the code (sample-code) must be different in each file.
+\begin{SaveVerbatim}{sample-code}
+for i in range(3):
+    print(i)
+\end{SaveVerbatim}
+
+\question[score=0.5, penalty=0.125, brief=\brief, correct=a, style=horizontal, shownum=yes]{\quid}
+{
+\textbf{Question in a file} (\texttt{\textbackslash addquestion}). Which is the last value printed?
+\usecode{sample-code}}
+{2}
+{3}
+{1}
+{0}
