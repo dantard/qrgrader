@@ -326,6 +326,12 @@ class MainWindow(QMainWindow):
     def nia_changed(self, nia):
         nia = str(nia)
         codes = self.type_n.select(exam=self.current_exam % 1000)
+        # Fixed by Claude: a NIA with more figures than rows in the exam (or no NIA)
+        # crashed after unmarking the codes. Now nothing is changed
+        if not nia.isdigit() or any(self.type_n.get_code_by_data("N" + str(self.current_exam) + f"{i}{char}") is None
+                                    for i, char in enumerate(nia)):
+            QMessageBox.warning(self, "NIA", f"The NIA '{nia}' does not fit in the NIA table of this exam")
+            return
         if codes is not None:
             for code in codes:
                 code.marked = False
@@ -338,7 +344,16 @@ class MainWindow(QMainWindow):
             self.xls_nia.update_exam(self.current_exam)
             self.process_exam()
             self.update_labels()
+            self.refresh_nia_symbols()  # Added by Claude: see refresh_nia_symbols
 
+    def refresh_nia_symbols(self):
+        # Added by Claude: a changed NIA can make other exams duplicated (D), or
+        # stop being, so the '!' column of all of them is updated
+        for index in range(self.pdf_tree.topLevelItemCount()):
+            item = self.pdf_tree.topLevelItem(index)
+            self.update_exclamation_column(item, int(item.text(1)))
+            if len(self.rubrics) > 0:
+                self.update_done_color(item)
 
     def toggle_locked(self):
         self.locked = not self.locked
@@ -384,7 +399,9 @@ class MainWindow(QMainWindow):
             item.setForeground(1, Qt.black)
             symb = "✓"
 
-        if item.text(2) not in ["!", "@", "?", "D"]:
+        # Fixed by Claude: the number of questions with two answers (a digit) was
+        # replaced by the rubric symbol, so the exam looked finished
+        if item.text(2) not in ["!", "@", "?", "D"] and not item.text(2).isdigit():
             item.setText(2, symb)
 
     def get_current_rubric(self):
@@ -516,8 +533,12 @@ class MainWindow(QMainWindow):
         current = self.pdf_tree.currentItem()
         if current is not None:
             index = self.pdf_tree.indexOfTopLevelItem(current)
-            if index < self.pdf_tree.topLevelItemCount() - 1:
-                self.pdf_tree.setCurrentItem(self.pdf_tree.topLevelItem(index + 1))
+            # Fixed by Claude: skip the exams hidden by the filter of the rubric
+            while index < self.pdf_tree.topLevelItemCount() - 1:
+                index += 1
+                if not self.pdf_tree.topLevelItem(index).isHidden():
+                    self.pdf_tree.setCurrentItem(self.pdf_tree.topLevelItem(index))
+                    break
 
     def score_checkbox_changed(self, state):
         self.update_all_pdf_tree_scores()
@@ -725,7 +746,9 @@ class MainWindow(QMainWindow):
             marks[answer].setPen(QPen(Qt.yellow, 2))
 
             if answer == yellow[0]:
-                def delayed():
+                # Fixed by Claude: answer=answer, otherwise the view went to the last
+                # yellow mark, because 'answer' had changed when this was run
+                def delayed(answer=answer):
                     try:
                         # The Mark may have disappeared if the user
                         # selected another exam, so we need to try
@@ -858,6 +881,7 @@ class MainWindow(QMainWindow):
         if code.data.startswith("N"):
             self.xls_nia.update_exam(self.current_exam)
             self.update_labels()
+            self.refresh_nia_symbols()  # Added by Claude: see refresh_nia_symbols
         else:
             self.update_scores_layout()
             self.update_pdf_tree_score()
@@ -901,7 +925,9 @@ class MainWindow(QMainWindow):
         brushes = ['r', 'g', 'b', 'c', 'm', 'y']
 
         for i, (name, data) in enumerate(rubrics.items()):
-            y, x = np.histogram(data + [0,10], bins=10, density=True)
+            # Fixed by Claude: a 0 and a 10 were added to the data to fix the range of the
+            # bins, as if there were two more students. The range is given instead
+            y, x = np.histogram(data, bins=10, range=(0, max([10] + data)), density=True)
             bg_item = pg.BarGraphItem(x=x[:-1], height=y, width=np.diff(x), brush=brushes[i % len(brushes)], pen='w', name=f'{name}')
             plot.addItem(bg_item)
 

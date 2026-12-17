@@ -251,6 +251,11 @@ class StudentsData:
     def get_nia_from_name(self, name):
         if self.data is None:
             return None
+        # Fixed by Claude: the exact name first; otherwise "Pérez, Ana" could
+        # return the NIA of "Pérez, Ana María", if that one was before in the list
+        by_name = self.data[self.data["NAME"].str.lower() == str(name).lower()]
+        if not by_name.empty:
+            return by_name.iloc[0]["NIA"]
         by_name = self.data[self.data["NAME"].str.contains(name, case=False, regex=False)]
         if by_name.empty:
             return None
@@ -332,7 +337,10 @@ class Nia:
         if nia is None:
             return "?", "No exam", None
         elif str(nia).isdigit():
-            if self.all_nia.count(nia) > 1:
+            # Fixed by Claude: all_nia was never filled, so duplicated NIAs were not
+            # detected. 0 (no NIA marked) is not taken as a duplicate
+            self.all_nia = list(self.nia.values())
+            if nia != 0 and self.all_nia.count(nia) > 1:
                 return "D", str(nia), nia
             elif len(self.valid_nias) > 0 and nia not in self.valid_nias:
                 return "?", str(nia), nia
