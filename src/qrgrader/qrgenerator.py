@@ -9,9 +9,19 @@ import sys
 from multiprocessing import Manager
 from os import listdir
 
+import yaml
+
 from qrgrader.common import get_workspace_paths, get_temp_paths, check_workspace, get_date, get_prefix
 from qrgrader.generator import Generator
 from qrgrader.utils import makedir
+
+
+def has_buttons(rubric):
+    """True if the user has already prepared this rubric (.scm file)"""
+    if not os.path.exists(rubric):
+        return False
+    with open(rubric, "r", encoding='utf-8') as f:
+        return bool((yaml.safe_load(f) or {}).get("buttons"))
 
 
 def main():
@@ -113,7 +123,20 @@ def main():
         print("Creating generated.csv file")
         logs = sorted([x for x in listdir(dir_temp_generator) if x.endswith(".aux")])
 
-        w = open(dir_data + prefix + "generated.csv", "w", encoding='utf-8')
+        generated_filename = dir_data + prefix + "generated.csv"
+
+        # The temporary files of the copies generated before may not exist anymore
+        # (they are lost when the computer is restarted): keep the data of those copies
+        # unless all of them have been generated again
+        previous = []
+        if (args["append"] or number == 0) and os.path.exists(generated_filename):
+            exams = [os.path.splitext(x)[0] for x in logs]
+            with open(generated_filename, "r", encoding='utf-8') as f:
+                # The exam is the first 9 figures of the code, after its letter if it has one
+                previous = [line for line in f if line.lstrip("MNOPQ")[:9] not in exams]
+
+        w = open(generated_filename, "w", encoding='utf-8')
+        w.writelines(previous)
         for f in logs:
             pdf_page = 0
             f = open(dir_temp_generator + os.sep + f, "r", encoding='utf-8')
@@ -182,9 +205,13 @@ def main():
 
                             # Create .scm file for each O type question
                             if fields[1].strip() == "O":
-                                print("Creating .scm file for open question '{}'".format(fields[5]))
-                                with open(dir_workspace + fields[5] + ".scm", "w") as file:
-                                    file.write(f'config:\n  weight: {fields[3]}\n  page: 0\n  precision: 2\n')
+                                rubric = dir_workspace + fields[5] + ".scm"
+                                if has_buttons(rubric):
+                                    print("Keeping the rubric of open question '{}'".format(fields[5]))
+                                else:
+                                    print("Creating .scm file for open question '{}'".format(fields[5]))
+                                    with open(rubric, "w", encoding='utf-8') as file:
+                                        file.write(f'config:\n  weight: {fields[3]}\n  page: 0\n  precision: 2\n')
 
                     filew.write(data)
 
