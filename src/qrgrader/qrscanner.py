@@ -67,6 +67,15 @@ def main():
     ppm = 400 / 25.4  # Changed by Claude: it was args.get("dpi") (-d removed)
     ws_date = get_date()
 
+    # Added by Claude: size of the pages, taken from a generated copy, so that any paper
+    # size works (all the pages must have the same size). A4 if there are no copies
+    page_width, page_height = 595.28, 842
+    generated_pdfs = sorted(f for f in os.listdir(dir_generated) if f.endswith(".pdf")) if os.path.isdir(dir_generated) else []
+    if generated_pdfs:
+        with pymupdf.open(dir_generated + generated_pdfs[0]) as document:
+            page_width, page_height = document[0].rect.width, document[0].rect.height
+    page_height_mm = round(page_height * 25.4 / 72, 1)
+
     if args.get("export") is not None:
         path = args.get("export")
         if not os.path.exists(path):
@@ -128,7 +137,7 @@ def main():
         print("Simulation in progress ({} files)".format(simulate))
         makedir(dir_scanned, clear=True)
 
-        generated = Generated(72 / 25.4)
+        generated = Generated(72 / 25.4, page_height_mm)  # Changed by Claude: page_height_mm
 
         if not generated.load(dir_data + prefix + "generated.csv"):
             print(f"ERROR: file {os.path.basename(dir_data + prefix + 'generated.csv')} not found")
@@ -178,7 +187,7 @@ def main():
                 # Changed by Claude: 400 dpi, it was args.get("dpi") (-d removed)
                 pix = page.get_pixmap(matrix=pymupdf.Matrix(400 / 72, 400 / 72))
                 # Insert the new page and the image inside it
-                new_page = new_pdf.new_page()
+                new_page = new_pdf.new_page(width=page.rect.width, height=page.rect.height)  # Changed by Claude: it was A4
                 new_page.insert_image(new_page.rect, stream=pix.tobytes("jpg"), width=pix.width, height=pix.height)
                 # To be sure avoiding memory leaks
                 del pix
@@ -197,7 +206,7 @@ def main():
         first_page = args.get("begin")
         last_page = args.get("end")
 
-        generated = Generated(ppm)
+        generated = Generated(ppm, page_height_mm)  # Changed by Claude: page_height_mm
         if not generated.load(dir_data + prefix + "generated.csv"):
             print(f"ERROR: file {os.path.basename(dir_data + prefix + 'generated.csv')} not found")
             sys.exit(1)
@@ -283,8 +292,9 @@ def main():
             pdf_file = pymupdf.open()
             exam_images = sorted([x for x in images if x.startswith("page-{}-{}-".format(date, exam))])
             for image in exam_images:
-                page = pdf_file.new_page()  # noqa
-                page.insert_image(pymupdf.Rect(0, 0, 595.28, 842), filename=dir_temp_scanner + os.sep + image)
+                # Changed by Claude: size of the pages of the exam, it was always A4 (595.28 x 842)
+                page = pdf_file.new_page(width=page_width, height=page_height)  # noqa
+                page.insert_image(pymupdf.Rect(0, 0, page_width, page_height), filename=dir_temp_scanner + os.sep + image)
 
             pdf_file.save(filename)
 

@@ -207,9 +207,11 @@ class Questions:
 
 class Generated(CodeSet):
 
-    def __init__(self, ppm):
+    # Changed by Claude: height = height of the page in mm (it was always 297, A4)
+    def __init__(self, ppm, height=297):
         super().__init__()
         self.ppm = ppm
+        self.height = height
 
     def load(self, filename):
         if not os.path.exists(filename):
@@ -219,7 +221,9 @@ class Generated(CodeSet):
             for line in f.readlines():
                 data, x, y, w, h, pag, pdf_pag = line.decode().strip().split(",")
                 x = int(int(x) / 65535 * 0.351459804 * self.ppm)
-                y = int(297 * self.ppm - int(int(y) / 65535 * 0.351459804 * self.ppm))  # 297???
+                # Changed by Claude: self.height instead of 297. LaTeX measures y from the
+                # bottom of the page and the images from the top
+                y = int(self.height * self.ppm - int(int(y) / 65535 * 0.351459804 * self.ppm))
                 self.append(Code(data, int(x), int(y), 120, 120, int(pag), int(pdf_pag)))
         return True
 
