@@ -18,7 +18,7 @@ from PyQt5.QtWidgets import QMainWindow, QHBoxLayout, QWidget, QTreeWidgetItem, 
 from easyconfig2.easyconfig import EasyConfig2
 from swikv4.pages.swik_page import SwikPage
 
-from qrgrader.dialogs import ControlDialog, NameListDialog
+from qrgrader.dialogs import NameListDialog
 from swikv4.widgets.swik_basic_widget import SwikBasicWidget
 
 from qrgrader.filter_dialog import FilterDialog
@@ -342,24 +342,6 @@ class MainWindow(QMainWindow):
 
         for rubric in self.rubrics:
             rubric.lock(self.locked)
-
-    def contextMenuEvent(self, event):
-        pos = self.swik.view.mapFrom(self, event.pos())
-        item = self.swik.view.get_item_at_position(pos, SwikPage)
-        if item is not None:
-            menu = QMenu(self)
-            move_action = menu.addAction("Move Codes")
-            action = menu.exec_(self.mapToGlobal(event.pos()))
-            if action == move_action:
-                dialog = ControlDialog(item.index,
-                                       lambda: self.detected.save(self.dir_data + self.prefix + "detected.csv"),
-                                       lambda: self.move_codes(item.index, 0, -2),
-                                       lambda: self.move_codes(item.index, 0, 2),
-                                       lambda: self.move_codes(item.index, -2, 0),
-                                       lambda: self.move_codes(item.index, 2, 0),
-                                       lambda: self.move_codes(item.index, 0, 0, 1.01),
-                                       lambda: self.move_codes(item.index, 0, 0, 0.99), self)
-                dialog.show()
 
     def rubric_tab_changed(self, index):
         rubric = self.get_current_rubric()
@@ -830,32 +812,6 @@ class MainWindow(QMainWindow):
         self.changed.save(self.dir_data + self.prefix + "changed.csv")
         self.detected.save(self.dir_data + self.prefix + "detected.csv")
 
-
-    def move_codes(self, page, x, y, scale=1):
-        page_codes_type_a = self.type_a.select(exam=self.current_exam % 1000, pdf_page=page + 1)
-        page_codes_type_n = self.type_n.select(exam=self.current_exam % 1000, pdf_page=page + 1)
-        a_plus_n = page_codes_type_n + page_codes_type_a
-
-        if len(a_plus_n) == 0:
-            return
-
-        most_left, selected = 1e6, None
-
-        for code in [c for c in a_plus_n if c.marked]:
-            if code.x < most_left:
-                selected = code
-                most_left = code.x
-
-        if scale != 1 and selected is not None:
-            # the selected code maintain its position and the others are scaled around it
-            x = selected.x * (1 - scale)
-            y = selected.y * (1 - scale)
-
-        for code in a_plus_n:
-            code.x = code.x * scale + x
-            code.y = code.y * scale + y
-
-        self.process_exam()
 
     def show_graphs(self):
 

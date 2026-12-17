@@ -3,7 +3,7 @@ from PyQt5.QtCore import QTimer
 from PyQt5.QtGui import QColor
 from PyQt5.QtWidgets import (QLineEdit, QPushButton, QSpinBox, QDialog, QDialogButtonBox, QComboBox, QDoubleSpinBox,
                              QFormLayout, QCheckBox, QApplication, QDialog, QPushButton,
-                             QGridLayout, QVBoxLayout, QHBoxLayout,
+                             QVBoxLayout, QHBoxLayout,
                              QDialogButtonBox, QLabel, QTreeWidget, QTreeWidgetItem, QHeaderView, QStatusBar)
 
 from qrgrader.widget_utils import WidgetsRow, VBox
@@ -187,65 +187,6 @@ class RubricEditDialog(QDialog):
         self.config["page"] = int(self.combo.text())
         self.config["precision"] = int(self.precision.text())
         super().accept()
-
-
-class ControlDialog(QDialog):
-    def __init__(self, page, accepting, up, down, left, right, scale_up, scale_down, parent=None):
-        super().__init__(parent)
-        self.setWindowTitle(f" ")
-        self.setFixedSize(150, 170)
-        self.accepting = accepting
-
-        # Direction buttons
-        btn_up = QPushButton("↑")
-        btn_up.clicked.connect(up)
-        btn_down = QPushButton("↓")
-        btn_down.clicked.connect(down)
-        btn_left = QPushButton("←")
-        btn_left.clicked.connect(left)
-        btn_right = QPushButton("→")
-        btn_right.clicked.connect(right)
-
-        # Scale buttons
-        btn_scale_up = QPushButton("+")
-        btn_scale_up.clicked.connect(scale_up)
-        btn_scale_down = QPushButton("-")
-        btn_scale_down.clicked.connect(scale_down)
-
-        # Compact size
-        for b in [btn_up, btn_down, btn_left, btn_right, btn_scale_up, btn_scale_down]:
-            b.setFixedSize(28, 28)
-            b.setAutoRepeat(True)
-            b.setAutoRepeatInterval(25)
-
-        grid = QGridLayout()
-        # grid.setSpacing(2)
-        # grid.setContentsMargins(2, 2, 2, 2)
-
-        grid.addWidget(btn_up, 0, 1)
-        grid.addWidget(btn_left, 1, 0)
-        grid.addWidget(btn_right, 1, 2)
-        grid.addWidget(btn_down, 2, 1)
-
-        grid.addWidget(btn_scale_down, 0, 2)
-        grid.addWidget(btn_scale_up, 2, 2)
-
-        close = QPushButton("Done")
-        close.clicked.connect(self.close)
-        layout = QVBoxLayout()
-        label = QLabel(f"Page {page + 1}")
-        label.setAlignment(QtCore.Qt.AlignCenter)
-        layout.addWidget(label)
-        layout.addLayout(grid)
-        # buttons.setContentsMargins(2,10,2,2)
-        layout.addWidget(close)
-
-        self.setLayout(layout)
-
-    # on ok clicked
-    def closeEvent(self, a):
-        super().closeEvent(a)
-        self.accepting()
 
 
 class NameListDialog(QDialog):
