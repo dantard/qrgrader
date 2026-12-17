@@ -304,10 +304,12 @@
 }
 
 % newpage=no keeps the group in the current page if there is room for it
+% compact=yes does not spread its questions over the page: the free space goes after the group
 % shownum=yes numbers the group (10) and its questions (10.1, 10.2...)
 % shownum=no  prints no number and its questions are numbered as the others
-\newkeycommand*\mainquestion[brief=, a=, b=, c=, penalty=, enum newpage={yes,no}, enum shownum={yes,no}][3]
+\newkeycommand*\mainquestion[brief=, a=, b=, c=, penalty=, enum newpage={yes,no}, enum shownum={yes,no}, enum compact={no,yes}][3]
 {
+        \ifnum\pdfstrcmp{\commandkey{compact}}{yes}=0 \expandafter\gdef\csname qr@compact@#1\endcsname{}\fi
         \def\qr@groupscore{}%
         \ifcommandkey{a}{%
             \edef\qr@penalty{\ifcommandkey{penalty}{\commandkey{penalty}}{0}}%
@@ -331,6 +333,7 @@
         \DTLnewdbentry{list}{label}{#3}%
         \DTLnewdbentry{list}{qa}{#2}%
         \dtlexpandnewvalue
+            \DTLnewdbentry{list}{main}{#1}
             \DTLnewdbentry{list}{shownum}{\commandkey{shownum}}
             \DTLnewdbentry{list}{score}{\ifx\qr@groupscore\@empty\else\textbf{\qr@groupscore\space}\fi}
             \DTLnewdbentry{list}{style}{\ifnum\pdfstrcmp{\commandkey{newpage}}{no}=0 mainquestionsamepage\else mainquestion\fi}
@@ -345,6 +348,7 @@
 %     \end{questiongroup}
 % The options are those of \mainquestion plus style and ordered, which are used in
 % all the questions of the group (here they are in order unless ordered=no).
+% It does not start a new page unless newpage=yes (\mainquestion does, unless newpage=no).
 %   With a (b, c, penalty): the group has only one score. In the sheet it is the
 %       question 8, for example.
 %   Without a: each \sub has its own score and penalty. In the sheet they are the
@@ -381,7 +385,7 @@
 % Name of a question for the user: 8.1 instead of the number in the codes
 \newcommand{\qr@idname}[1]{\ifcsname qr@name@\number#1\endcsname\csname qr@name@\number#1\endcsname\else#1\fi}
 
-\newkeycommand*\qr@begingroup[brief=, a=, b=, c=, penalty=, enum newpage={yes,no}, enum shownum={yes,no},
+\newkeycommand*\qr@begingroup[brief=, a=, b=, c=, penalty=, enum newpage={no,yes}, enum shownum={yes,no}, enum compact={no,yes},
  enum style={default,list,matrix,horizontal}, enum ordered={yes,no}][3]
 {%
     \qr@useid{#1}{group}%
@@ -389,7 +393,7 @@
     \xdef\qr@groupid{#1}%
     \xdef\qr@groupbrief{\commandkey{brief}}%
     \xdef\qr@subkeys{main=#1, style=\commandkey{style}, ordered=\commandkey{ordered}}%
-    \edef\qr@groupkeys{newpage=\commandkey{newpage}, shownum=\commandkey{shownum}%
+    \edef\qr@groupkeys{newpage=\commandkey{newpage}, shownum=\commandkey{shownum}, compact=\commandkey{compact}%
         \ifcommandkey{brief}{, brief=\commandkey{brief}}{}%
         \ifcommandkey{a}{, a=\commandkey{a}}{}%
         \ifcommandkey{b}{, b=\commandkey{b}}{}%
@@ -417,6 +421,7 @@
         \DTLnewdbentry{list}{label}{#1}%
         %\DTLnewdbentry{list}{qa}{#2}%
         \dtlexpandnewvalue
+            \DTLnewdbentry{list}{main}{\commandkey{main}}
             \DTLnewdbentry{list}{style}{vfillquestion}
             \DTLnewdbentry{list}{value}{\questionvalue}
         \dtlnoexpandnewvalue
@@ -516,6 +521,21 @@
     \xdef\qr@groupnumber{\arabic{\@enumctr}}%
     \setcounter{qr@sub}{0}%
 }
+% Free space after each question. In a compact group there is none between its
+% questions: it is added after the group, when a row of another group is found
+\newcommand{\qr@pending}{}% compact group whose space has not been added yet
+\newcommand{\qr@endquestion}{%
+    \ifcsname qr@compact@\theMain\endcsname
+        \endgraf\xdef\qr@pending{\theMain}%
+        % The page can end after any question, but not after the common text
+        \ifnum\pdfstrcmp{\theMain}{\theIdOrig}=0 \nobreak\else\allowbreak\fi
+    \else
+        \vfill
+    \fi
+}
+\newcommand{\qr@closecompact}{%
+    \ifx\qr@pending\@empty\else \vfill\gdef\qr@pending{}\fi
+}
 % \item with the number of the current question
 \newcommand{\qr@item}{%
     \ifnum\pdfstrcmp{\theMain}{\qr@currentgroup}=0
@@ -535,6 +555,19 @@
         \stepcounter{\@enumctr}%
     \fi
     \item[]%
+}
+
+% Number, score and stem of the current question, depending on its option shownum:
+%   yes  -> all
+%   no   -> all but the number
+%   none -> nothing: only its answers are printed
+\newcommand{\qr@stem}{%
+    \ifnum\pdfstrcmp{\theShowNum}{none}=0
+        \qr@hiddenitem
+    \else
+        \ifnum\pdfstrcmp{\theShowNum}{no}=0 \qr@hiddenitem\else\qr@item\fi
+        \theScore \briefname \theLabel \theAppendix
+    \fi
 }
 
 % One answer (three table cells): #1 letter, #2 code digit, #3 minipage alignment, #4 minipage width, #5 text
@@ -586,6 +619,7 @@
                         %%
                         % Add new page if newpage specified
                         %%
+                        \ifnum\pdfstrcmp{\theMain}{\qr@pending}=0 \else\qr@closecompact\fi
                         \stepcounter{cnt}
                         \ifnum\value{cnt}>\commandkey{newpage}
                             \setcounter{cnt}{1}
@@ -686,7 +720,7 @@
                                         %%
                                         %% QUESTION
                                         %%
-                                        \qr@item \theScore \briefname \theLabel \theAppendix% \opta~\optb~\optc~\optd~/~\theId\\
+                                        \qr@stem
                                         %%
                                         \setlength{\extrarowheight}{0.45cm}
                                         %%
@@ -716,7 +750,7 @@
                                         %%
                                         %% QUESTION
                                         %%
-                                        \qr@item \theScore \briefname \theLabel \theAppendix
+                                        \qr@stem
                                         %%
                                         \setlength{\extrarowheight}{0.25cm}
                                         %%
@@ -745,15 +779,7 @@
                                         %%
                                         %% QUESTION
                                         %%
-                                        \ifnum\pdfstrcmp{\theShowNum}{no}=0
-                                            \qr@hiddenitem \theScore \briefname \theLabel \theAppendix
-                                        \else
-                                            \ifnum\pdfstrcmp{\theShowNum}{none}=0
-                                            \qr@hiddenitem
-                                            \else
-                                                \qr@item \theScore \briefname \theLabel \theAppendix
-                                            \fi
-                                        \fi
+                                        \qr@stem
                                         %%
                                         \setlength{\extrarowheight}{0.45cm}
                                         %%
@@ -833,8 +859,9 @@
                         \ifnum\pdfstrcmp{\theStyle}{mainquestionsamepage}=0
                             \endgraf\nobreak
                         \fi
-                        \vfill
+                        \qr@endquestion
                 }
+                \qr@closecompact
         %%%
         \end{enumerate}
         %%%

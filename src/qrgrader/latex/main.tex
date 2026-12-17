@@ -137,7 +137,8 @@ def average(values):
         % Options of the group:
         %   style      -> that of all its questions
         %   brief=code -> the briefs of its questions are code1, code2...
-        %   newpage=no -> continue in the current page instead of starting a new one
+        %   newpage=yes -> start the group in a new page
+        %   compact=yes -> do not spread its questions over the page
         %   shownum=no -> the group has no number and its questions are numbered
         %                 as the other ones
         %
@@ -156,9 +157,9 @@ def average(values):
             \sub[score=0.5, penalty=0.125]{Which is the final value of \texttt{x}?}
             {0}{1}{3}{-1}
 
-            % shownum (only with style=horizontal):
-            %   no   -> the stem is printed without the question number
-            %   none -> only the answers are printed
+            % shownum:
+            %   no   -> the question is printed without its number
+            %   none -> only the answers are printed: no number, score or stem
             \sub[score=0.25, shownum=no]
             {\textbf{Without number} (\texttt{shownum=no}). Which is the first value printed?}
             {3}{2}{0}{end}

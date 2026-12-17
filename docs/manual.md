@@ -443,12 +443,30 @@ grade one question as if it were another. You can safely do it **before** printi
 You will only see those numbers in one place, the file `questions.csv`. You cannot use
 the same ones in other questions, but if it ever happens, LaTeX stops and says so.
 
+### A question without stem
+
+Sometimes the introduction of the group already asks the question, and you only want the
+boxes with the answers. Use `shownum=none` and leave the stem empty:
+
+```latex
+\sub[score=0.5, shownum=none]{}{Yes}{No}{Sometimes}{It depends}
+```
+
+The number (8.1), the score and the stem are not printed. The question still exists: it is
+graded, and in the sheet of marks it keeps its number. The next one will be 8.2. As the
+student cannot see the score, say it in the introduction.
+
+If you only want to hide the number, use `shownum=no`.
+
 ### Other things you can do with a group
 
 Write these options in `\begin{questiongroup}[...]`:
 
 - `style=horizontal` gives that layout to all the questions of the group.
-- `newpage=no` continues on the same page. Normally a group starts a new one.
+- `compact=yes` puts the questions close together. Normally they are spread out to fill the
+  page. If the group does not fit on a page, it continues on the next one, but a question
+  is never separated from its answers.
+- `newpage=yes` starts the group on a new page. Normally it continues on the same one.
 - `ordered=no` also shuffles the questions inside the group. Do not use it if one question
   needs the result of the previous one.
 - `brief=code` gives names to the questions: `code1`, `code2`...
@@ -822,6 +840,7 @@ Their rubrics have not been uploaded. Press *Upload* in each one.
 | `brief` | Short name |
 | `correct` | `a`, `b`, `c` or `d`. Normally `a` |
 | `style` | Layout of this question |
+| `shownum` | `no` does not print the number. `none` prints only the answers |
 
 ### `\begin{questiongroup}[...]{number}{title}{introduction}`
 
@@ -831,13 +850,12 @@ Their rubrics have not been uploaded. Press *Upload* in each one.
 | `penalty` | Points subtracted for any other combination (only with `a`) |
 | `brief` | Short name. Its questions add 1, 2, 3... |
 | `style` | Layout of all its questions |
-| `newpage=no` | Do not start a new page |
+| `compact=yes` | Put its questions close together instead of filling the page |
+| `newpage=yes` | Start the group on a new page |
 | `ordered=no` | Shuffle its questions too |
 | `shownum=no` | The group has no number, and its questions are numbered as the others |
 
-Inside, `\sub[...]{stem}{a}{b}{c}{d}` accepts the options of `\question`. In the
-`horizontal` layout there are two more: `shownum=no` does not print the number, and
-`shownum=none` prints only the answers. `\vfillquestion[main=8]{2cm}`, after group 8, leaves
+Inside, `\sub[...]{stem}{a}{b}{c}{d}` accepts the options of `\question`. `\vfillquestion[main=8]{2cm}`, after group 8, leaves
 2 cm of blank space.
 
 The old way of writing groups still works. Each question has its own number, and
