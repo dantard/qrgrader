@@ -332,6 +332,36 @@
         \expandafter\xdef\csname rnd \theqn\endcsname{\the\numexpr\pgfmathresult*1\relax}
 }
 
+% SHORT FORM OF THE GROUPS:
+%     \begin{questiongroup}[options]{group id}{title}{common text}
+%         \sub[options]{id}{stem}{a}{b}{c}{d}
+%     \end{questiongroup}
+% The options are those of \mainquestion plus style and ordered, which are used in
+% all the questions of the group (here they are in order unless ordered=no).
+% If the group has a brief (e.g. snake), its questions are snake1, snake2...
+% The options of \sub are those of \question and have priority over the above.
+\newcounter{qr@nsub}
+\newkeycommand*\qr@begingroup[brief=, a=, b=, c=, penalty=, enum newpage={yes,no}, enum shownum={yes,no},
+ enum style={default,list,matrix,horizontal}, enum ordered={yes,no}][3]
+{%
+    \setcounter{qr@nsub}{0}%
+    \xdef\qr@groupbrief{\commandkey{brief}}%
+    \xdef\qr@subkeys{main=#1, style=\commandkey{style}, ordered=\commandkey{ordered}}%
+    \edef\qr@groupkeys{newpage=\commandkey{newpage}, shownum=\commandkey{shownum}%
+        \ifcommandkey{brief}{, brief=\commandkey{brief}}{}%
+        \ifcommandkey{a}{, a=\commandkey{a}}{}%
+        \ifcommandkey{b}{, b=\commandkey{b}}{}%
+        \ifcommandkey{c}{, c=\commandkey{c}}{}%
+        \ifcommandkey{penalty}{, penalty=\commandkey{penalty}}{}}%
+    \expandafter\mainquestion\expandafter[\qr@groupkeys]{#1}{#2}{#3}%
+}
+\newcommand*\qr@sub[1][]{%
+    \stepcounter{qr@nsub}%
+    \edef\qr@keys{\qr@subkeys\ifx\qr@groupbrief\@empty\else, brief=\qr@groupbrief\arabic{qr@nsub}\fi}%
+    \expandafter\question\expandafter[\qr@keys, #1]%
+}
+\newenvironment{questiongroup}{\let\sub\qr@sub\qr@begingroup}{}
+
 \newkeycommand*\vfillquestion[main=][1]
 {       \qr@groupvalue{\commandkey{main}}
         \qr@setvalue{\qr@grouprandom}{\commandkey{main}}{9}
