@@ -50,6 +50,11 @@ def get_workspace_path(name):
         raise Exception("Unknown workspace path name: {}".format(name))
 
 def get_temp_paths(date, base):
+    # Fixed by Claude: the folder depended only on the date, so two workspaces with
+    # the same date shared it and mixed their pages (scanner) and exams (generator).
+    # A short code made from the path of the workspace is added
+    import hashlib
+    date = date + "_" + hashlib.md5(os.getcwd().encode()).hexdigest()[:8]
     dir_scanner = base + os.sep + "__qrgrading__" + date + os.sep + "scanner" + os.sep
     dir_generator = base + os.sep + "__qrgrading__" + date + os.sep + "generator" + os.sep
     return dir_scanner, dir_generator

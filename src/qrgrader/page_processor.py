@@ -34,7 +34,19 @@ class PageProcessor(Process):
 
         self.ppm = self.dpi / 25.4
 
+    # Fixed by Claude: if a page failed (e.g. a page of another exam, whose codes are
+    # not in generated.csv), the semaphore was not released and, after as many
+    # failures as threads, qrscanner waited forever. Now the page is skipped with a
+    # warning and the semaphore is always released
     def run(self):
+        try:
+            self.process_page()
+        except Exception as e:
+            print(f"\nWARNING: page {self.index + 1} of {os.path.basename(self.filename)} skipped ({type(e).__name__}: {e})")
+        finally:
+            self.semaphore.release()
+
+    def process_page(self):
 
         # Render the image
         doc = pymupdf.open(self.filename)
@@ -181,4 +193,4 @@ class PageProcessor(Process):
             self.result.append(code)
 
         #print(f"Processed {os.path.basename(self.filename)} page {self.index} ({len(generated_page_codeset)} codes detected)")
-        self.semaphore.release()
+        # Changed by Claude: the semaphore is released in run()

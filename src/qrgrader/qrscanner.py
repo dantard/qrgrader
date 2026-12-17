@@ -39,7 +39,8 @@ def main():
     parser.add_argument('-n', '--nia', help='Create NIA file', action="store_true")
     parser.add_argument('-p', '--process', help='Options -sne', action="store_true")
     parser.add_argument('-q', '--postprocess', help='Options -nrta', action="store_true")
-    parser.add_argument('-R', '--ratio', type=int, help='Resize image to save space', default=0.25)
+    # Fixed by Claude: type=float (it was int, so -R 0.5 gave an error)
+    parser.add_argument('-R', '--ratio', type=float, help='Resize image to save space', default=0.25)
     parser.add_argument('-r', '--raw', help='Create RAW file', action="store_true")
     parser.add_argument('-s', '--scan', help='Process pages in scanned folder', action="store_true")
     parser.add_argument('-S', '--simulate', help='Create random marked files', type=int, default=0)
@@ -78,9 +79,11 @@ def main():
         makedir(base_dir + os.sep + "scanned", clear=True)
         makedir(base_dir + os.sep + "generated", clear=True)
         #shutil.copytree("generated", base_dir + os.sep + "generated")
-        shutil.copytree("data", base_dir + os.sep + "data")
-        shutil.copytree("results", base_dir + os.sep + "results")
-        shutil.copytree("source", base_dir + os.sep + "source")
+        # Fixed by Claude: dirs_exist_ok=True, otherwise exporting again to the same
+        # folder failed (FileExistsError) and left the export half done
+        shutil.copytree("data", base_dir + os.sep + "data", dirs_exist_ok=True)
+        shutil.copytree("results", base_dir + os.sep + "results", dirs_exist_ok=True)
+        shutil.copytree("source", base_dir + os.sep + "source", dirs_exist_ok=True)
 
         for item in os.listdir("."):
             s = os.path.join(".", item)
@@ -184,7 +187,9 @@ def main():
         print("\nSimulation done.")
 
     if args.get("scan", False):
-        os.makedirs(dir_temp_scanner, exist_ok=True)
+        # Fixed by Claude: the images of a previous scan were kept and could be put
+        # in the exams by -e. All the scanned files are processed again, so they go
+        makedir(dir_temp_scanner, clear=True)
 
         first_page = args.get("begin")
         last_page = args.get("end")
