@@ -125,61 +125,53 @@ def average(values):
 
         %%%%%%%%%%%%%%%% GROUPED QUESTIONS %%%%%%%%%%%%%%%%
         %
-        % \mainquestion{group id}{title}{common text} starts a new page.
-        % Use \mainquestion[newpage=no]{...} to continue in the current page.
-        % The group takes one number (10) and its questions are 10.1, 10.2...
-        % Use \mainquestion[shownum=no]{...} to number them as the other questions.
-        % The questions of the group refer to it with main=group id, so that they
-        % stay together when the exam is shuffled; ordered=yes keeps their order.
-        % Use group ids that are not used by any question (e.g. 1001, 1002...),
-        % up to 9999.
+        % \begin{questiongroup}[options]{number}{title}{common text}
+        %     \sub[options]{stem}{a}{b}{c}{d}
+        % \end{questiongroup}
+        %
+        % Only the group has a number, as any other question. On paper its questions
+        % are 10.1, 10.2... They stay together when the exam is shuffled, in this
+        % order (use ordered=no to shuffle them too).
+        % DO NOT add, remove or reorder any \sub between printing and grading.
+        %
+        % Options of the group:
+        %   style      -> that of all its questions
+        %   brief=code -> the briefs of its questions are code1, code2...
+        %   newpage=no -> continue in the current page instead of starting a new one
+        %   shownum=no -> the group has no number and its questions are numbered
+        %                 as the other ones
         %
         % \codebox[height=, width=]{...}: ';' starts a new line, '...' indents
 
-        \mainquestion{1001}{\textbf{Grouped questions}: the following questions refer to this code}
+        % INDEPENDENT QUESTIONS: each one has its own score. In the sheet they
+        % are the questions 10.1, 10.2, 10.3 and 10.4.
+
+        \begin{questiongroup}[brief=code, style=horizontal]{10}
+        {\textbf{Grouped questions}: the following questions refer to this code}
         {\codebox{x = 3;while x > 0:;...print(x);...x = x - 1;print("end")}}
 
-        \question[score=0.5, penalty=0.125, brief=group1, main=1001, ordered=yes]{10}
-        {
-        How many lines are printed in total?}
-        {4}
-        {3}
-        {2}
-        {It never ends}
+            \sub[score=0.5, penalty=0.125, style=matrix]{How many lines are printed in total?}
+            {4}{3}{2}{It never ends}
 
-        \question[score=0.5, penalty=0.125, brief=group2, main=1001, ordered=yes, style=horizontal]{11}
-        {
-        Which is the final value of \texttt{x}?}
-        {0}
-        {1}
-        {3}
-        {-1}
+            \sub[score=0.5, penalty=0.125]{Which is the final value of \texttt{x}?}
+            {0}{1}{3}{-1}
 
-        % shownum (only with style=horizontal):
-        %   no   -> the stem is printed without the question number
-        %   none -> only the answers are printed
-        \question[score=0.25, brief=group3, main=1001, ordered=yes, style=horizontal, shownum=no]{12}
-        {
-        \textbf{Without number} (\texttt{shownum=no}). Which is the first value printed?}
-        {3}
-        {2}
-        {0}
-        {end}
+            % shownum (only with style=horizontal):
+            %   no   -> the stem is printed without the question number
+            %   none -> only the answers are printed
+            \sub[score=0.25, shownum=no]
+            {\textbf{Without number} (\texttt{shownum=no}). Which is the first value printed?}
+            {3}{2}{0}{end}
 
-        \question[score=0.25, brief=group4, main=1001, ordered=yes, style=horizontal, shownum=none]{13}
-        {
-        Not printed}
-        {Only the}
-        {answers are}
-        {printed with}
-        {no stem}
+            \sub[score=0.25, shownum=none]{Not printed}
+            {Only the}{answers are}{printed with}{no stem}
+
+        \end{questiongroup}
 
         % Blank space at the end of a group
-        \vfillquestion[main=1001]{2cm}
+        \vfillquestion[main=10]{2cm}
 
-        %%%%%%%%%%%%%%%% GROUPS GRADED AS A WHOLE %%%%%%%%%%%%%%%%
-        %
-        % With the options a, b, c and penalty, the group has only one score:
+        % ONLY ONE SCORE for the whole group, that is the question 11 in the sheet:
         %   a, b, c: score if the first (a), the second (b) or the third (c) answer
         %            is marked in ALL the questions of the group. The order is that
         %            of this file, even if the answers are shuffled.
@@ -188,22 +180,17 @@ def average(values):
         % The group is worth 0 if any of its questions is not answered.
         % Its questions cannot have score or penalty.
 
-        %
-        % questiongroup is a shorter way to write any group, also those that are not
-        % graded as a whole. \sub is a \question that takes from the group: main,
-        % style, ordered and brief (whole1, whole2...).
-
-        \begin{questiongroup}[a=2, b=1, penalty=0.5, brief=whole, style=horizontal]{1002}
+        \begin{questiongroup}[a=2, b=1, penalty=0.5, brief=whole, style=horizontal]{11}
         {\textbf{Group graded as a whole}: all the questions must be answered}
         {A ball is dropped from a height of 20 m. Use $g = 10$ m/s$^2$.}
 
-            \sub{16}{How long does it take to reach the ground?}
+            \sub{How long does it take to reach the ground?}
             {2 s}{4 s}{1 s}{20 s}
 
-            \sub{17}{With that time, which is its final speed?}
+            \sub{With that time, which is its final speed?}
             {20 m/s}{40 m/s}{10 m/s}{2 m/s}
 
-            \sub{18}{With that speed and a mass of 1 kg, which is its final kinetic energy?}
+            \sub{With that speed and a mass of 1 kg, which is its final kinetic energy?}
             {200 J}{800 J}{50 J}{20 J}
 
         \end{questiongroup}
@@ -213,12 +200,12 @@ def average(values):
         % \develquestion[options]{id}{title}{text} starts a new page.
         % 'brief' is the name of the .scm file used to grade it: it must be unique.
 
-        \develquestion[score=1.5, brief=open1]{14}
+        \develquestion[score=1.5, brief=open1]{12}
         {\textbf{Open question}}
         {Explain the difference between a list and a dictionary and write an example of each one.}
 
         % Several parts: \wordingopn{part 1}{part 2}{part 3}
-        \develquestion[score=2, brief=open2]{15}
+        \develquestion[score=2, brief=open2]{13}
         {\textbf{Open question with several parts}}
         {\wordingopn
             {(a) Write a function that returns the largest value of a list.\vspace{5cm}}

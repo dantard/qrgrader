@@ -157,7 +157,7 @@ def main():
                         qtype = fields[1].strip() if len(fields) > 1 else ""
 
                         # Number of fields of each type (see the typeouts in qrgrader.sty)
-                        if len(fields) == {"Q": 6, "O": 6, "M": 7, "G": 4}.get(qtype):
+                        if len(fields) in {"Q": (6, 7), "O": (6,), "M": (7,), "G": (4,)}.get(qtype, ()):
 
                             if fields[0] in questions_number:
                                 print("\n****************************************************")
@@ -176,7 +176,7 @@ def main():
                                        "\t" + (fields[3] if fields[2] == "b" else fields[4].replace(" ", "")) + \
                                        "\t" + (fields[3] if fields[2] == "c" else fields[4].replace(" ", "")) + \
                                        "\t" + (fields[3] if fields[2] == "d" else fields[4].replace(" ", "")) + \
-                                       "\t" + fields[5] + "\t" + fields[0]
+                                       "\t" + fields[5] + "\t" + (fields[6] if len(fields) == 7 else fields[0])
 
                             data += line + "\n"
 

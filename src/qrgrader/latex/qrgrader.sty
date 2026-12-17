@@ -258,7 +258,9 @@
         %\DTLnewdbentry{list}{main}{\commandkey{main}}
     \dtlnoexpandnewvalue
 
+    \ifcsname qr@name@\number#1\endcsname\qr@useid{#1}{hidden}\else\qr@useid{#1}{user}\fi
     % Line read by qrgenerator: id;;type;;correct;;score;;penalty;;brief (exactly 6 fields)
+    % plus ;;group if it is a \sub, that does not have its own number,
     % or, if its group is graded as a whole: id;;G;;group;;brief
     \ifcommandkey{main}{\edef\qr@main{\commandkey{main}}}{\def\qr@main{0}}%
     \expandafter\gdef\csname qr@groupseen@\qr@main\endcsname{}%
@@ -270,7 +272,8 @@
         \typeout{;;;#1;;Q;;\commandkey{correct};;%
             \ifcommandkey{score}{\commandkey{score}}{0};;%
             \ifcommandkey{penalty}{-\commandkey{penalty}}{0};;%
-            \ifcommandkey{brief}{\commandkey{brief}}{Empty};;;}%
+            \ifcommandkey{brief}{\commandkey{brief}}{Empty}%
+            \ifcsname qr@name@\number#1\endcsname;;\qr@main\fi;;;}%
     \fi
 
 
@@ -287,7 +290,7 @@
 %   The group is worth 0 if any of its questions is not answered.
 % Without these options each question of the group is graded on its own.
 \newcommand{\qr@needsa}[1]{\PackageError{qrgrader}{Option 'a' is needed to give a score to group #1}{}}
-\newcommand{\qr@noscore}[1]{\PackageError{qrgrader}{Question #1 cannot have score or penalty: its group is graded as a whole}{}}
+\newcommand{\qr@noscore}[1]{\PackageError{qrgrader}{Question \qr@idname{#1} cannot have score or penalty: its group is graded as a whole}{}}
 \newcommand{\qr@scoregroup}[5]{% #1 id, #2 a, #3 b, #4 c, #5 penalty
     \ifcsname qr@groupseen@#1\endcsname
         \PackageError{qrgrader}{\string\mainquestion{#1} must be before its questions}{}%
@@ -336,19 +339,54 @@
         \expandafter\xdef\csname rnd \theqn\endcsname{\the\numexpr\pgfmathresult*1\relax}
 }
 
-% SHORT FORM OF THE GROUPS:
-%     \begin{questiongroup}[options]{group id}{title}{common text}
-%         \sub[options]{id}{stem}{a}{b}{c}{d}
+% GROUPS WITH ONLY ONE NUMBER:
+%     \begin{questiongroup}[options]{number}{title}{common text}
+%         \sub[options]{stem}{a}{b}{c}{d}
 %     \end{questiongroup}
 % The options are those of \mainquestion plus style and ordered, which are used in
 % all the questions of the group (here they are in order unless ordered=no).
+%   With a (b, c, penalty): the group has only one score. In the sheet it is the
+%       question 8, for example.
+%   Without a: each \sub has its own score and penalty. In the sheet they are the
+%       questions 8.1, 8.2...
 % If the group has a brief (e.g. snake), its questions are snake1, snake2...
 % The options of \sub are those of \question and have priority over the above.
+%
+% The codes need a number for each \sub. It is assigned here, from 99 downwards in
+% the order of the .tex file, so DO NOT add, remove or reorder any \sub between
+% printing and grading the exams.
 \newcounter{qr@nsub}
+\newcounter{qr@hidden}% next number for a \sub, 0 = no exam has started yet
+
+% #1 = option 'first'. The numbers go on if there are more exam environments
+\newcommand{\qr@starthidden}[1]{%
+    \ifnum\value{qr@hidden}=0
+        \setcounter{qr@hidden}{\numexpr 100-(#1)\relax}%
+    \fi
+}
+
+% Error if a number assigned here, or that of a questiongroup, is used twice
+% #1 number, #2 user, group or hidden
+\newcommand{\qr@useid}[2]{%
+    \ifcsname qr@used@\number#1\endcsname
+        \edef\qr@kinds{\csname qr@used@\number#1\endcsname#2}%
+        \ifnum\pdfstrcmp{\qr@kinds}{useruser}=0 \else
+            \PackageError{qrgrader}{Number '\number#1' is used twice}%
+                {It is the number of a questiongroup or one assigned to a \string\sub}%
+        \fi
+    \fi
+    \expandafter\xdef\csname qr@used@\number#1\endcsname{#2}%
+}
+
+% Name of a question for the user: 8.1 instead of the number in the codes
+\newcommand{\qr@idname}[1]{\ifcsname qr@name@\number#1\endcsname\csname qr@name@\number#1\endcsname\else#1\fi}
+
 \newkeycommand*\qr@begingroup[brief=, a=, b=, c=, penalty=, enum newpage={yes,no}, enum shownum={yes,no},
  enum style={default,list,matrix,horizontal}, enum ordered={yes,no}][3]
 {%
+    \qr@useid{#1}{group}%
     \setcounter{qr@nsub}{0}%
+    \xdef\qr@groupid{#1}%
     \xdef\qr@groupbrief{\commandkey{brief}}%
     \xdef\qr@subkeys{main=#1, style=\commandkey{style}, ordered=\commandkey{ordered}}%
     \edef\qr@groupkeys{newpage=\commandkey{newpage}, shownum=\commandkey{shownum}%
@@ -359,10 +397,15 @@
         \ifcommandkey{penalty}{, penalty=\commandkey{penalty}}{}}%
     \expandafter\mainquestion\expandafter[\qr@groupkeys]{#1}{#2}{#3}%
 }
-\newcommand*\qr@sub[1][]{%
+\newcommand*\qr@sub[2][]{%
     \stepcounter{qr@nsub}%
+    \edef\qr@id{\arabic{qr@hidden}}%
+    \ifnum\qr@id<1 \PackageError{qrgrader}{Too many questions}{}\fi
+    \addtocounter{qr@hidden}{-1}%
+    \expandafter\xdef\csname qr@name@\qr@id\endcsname{\qr@groupid.\arabic{qr@nsub}}%
     \edef\qr@keys{\qr@subkeys\ifx\qr@groupbrief\@empty\else, brief=\qr@groupbrief\arabic{qr@nsub}\fi}%
-    \expandafter\question\expandafter[\qr@keys, #1]%
+    \edef\qr@next{\noexpand\question[\unexpanded\expandafter{\qr@keys}, \unexpanded{#1}]{\qr@id}}%
+    \qr@next{ \ignorespaces #2}% space between the score and the text
 }
 \newenvironment{questiongroup}{\let\sub\qr@sub\qr@begingroup}{}
 
@@ -411,6 +454,7 @@
             \DTLnewdbentry{list}{brief}{\commandkey{brief}}
         \dtlnoexpandnewvalue
 
+        \qr@useid{#1}{user}%
         \typeout{;;;#1;;O;;a;;\ifcommandkey{score}{\commandkey{score}}{0};;0;;\ifcommandkey{brief}{\commandkey{brief}}{Empty};;;}
 %        \mymessage{#3;;#2;;None;;None;;None;;;}
 
@@ -503,7 +547,8 @@
 \newkeyenvironment*{exam}[enum style={default,list,matrix,horizontal}, enum shuffle={all,questions,answers, off, no, none}, first=1, newpage=100, enum showcorrect={no, yes}, enum showbrief={no, yes}, enum encode={no, yes}, enum showorig={no, yes}]
 {
         \DTLifdbexists{list}{\DTLcleardb{list}}{\DTLnewdb{list}}%
-        \pgfmathsetseed{\uniqueid}
+        \pgfmathsetseed{\uniqueid}%
+        \qr@starthidden{\commandkey{first}}%
 }
 {       %%% DO NOT leave empty lines in this macro, it will fail to compile
         %
@@ -564,7 +609,7 @@
                         % Show original id and brief if requested
                         %%
                         \ifthenelse{\equal{\commandkey{showbrief}}{yes}}{%
-                            \def\briefname{\textbf{\xspace(\theIdOrig, \theBrief)}}
+                            \def\briefname{\textbf{\xspace(\qr@idname{\theIdOrig}, \theBrief)}}
                         }{%
                             \def\briefname{}
                         }

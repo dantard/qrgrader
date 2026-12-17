@@ -87,7 +87,7 @@ def main():
     for question in questions.get_columns():
         if questions.get_type(question) in ("Q", "M"):
             names.extend([questions.get_text(question), "", "", percent_ques])
-            qn.extend([question, question, question, question])
+            qn.extend([questions.get_label(question)] * 4)
             ans_value.extend([questions.get_value(question, i + 1) for i in range(4)])
             ans_letter.extend([chr(65 + i) for i in range(4)])
             ans_perc.extend([percent_answ] * 4)

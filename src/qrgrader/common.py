@@ -151,19 +151,30 @@ class Questions:
     def get_group_questions(self, group):
         return [q for q in self.get_questions() if self.get_type(q) == "G" and self.get_group(q) == group]
 
+    # GROUPS WITH INDEPENDENT QUESTIONS
+    # Its questions are of type Q and MAIN is the number of the group. Their own
+    # number is only for the codes: for the user they are 8.1, 8.2...
+
+    def get_number(self, question):
+        """Number of the question, or that of its group, and position in the group"""
+        if self.get_type(question) != "Q" or "MAIN" not in self.questions.columns:
+            return question, 0
+        group = self.get_group(question)
+        if group == question:
+            return question, 0
+        members = [q for q in self.get_questions() if self.get_type(q) == "Q" and self.get_group(q) == group]
+        return group, members.index(question) + 1
+
+    def get_label(self, question):
+        number, position = self.get_number(question)
+        return f"{number}.{position}" if position else str(number)
+
     def get_columns(self):
-        """Questions that have a column in the raw and table files, in order"""
-        if not self.get_groups():
-            return self.get_questions()
-
-        def position(question):
-            if self.get_type(question) == "M":
-                return min(self.get_group_questions(question), default=question)
-            return question
-
+        """Questions that have a column in the raw and table files: sorted by number,
+        as the raw file is, and the open ones at the end"""
         closed = [q for q in self.get_questions() if self.get_type(q) in ("Q", "M")]
         opened = [q for q in self.get_questions() if self.get_type(q) == "O"]
-        return sorted(closed, key=position) + sorted(opened)
+        return sorted(closed, key=self.get_number) + sorted(opened)
 
     def get_group_answer(self, group, exam_codes):
         """Answer of the group in an exam: 1, 2 or 3 if that is the only one marked in

@@ -326,10 +326,12 @@ def main():
             # print("answers: {}".format(answers))
             # print("openq: {}".format(openq))
 
-            # Groups graded as a whole have their own columns instead of those of their questions
+            # The same columns as in the table. Groups graded as a whole have
+            # their own columns instead of those of their questions
             xls_questions = Questions(dir_xls + prefix + "questions.csv")
-            groups = xls_questions.get_groups() if xls_questions.load() else []
-            if groups:
+            groups = []
+            if xls_questions.load():
+                groups = xls_questions.get_groups()
                 questions = [q for q in xls_questions.get_columns() if xls_questions.get_type(q) != "O"]
 
             for exam in exams:
@@ -381,7 +383,7 @@ def main():
         for question in questions.get_columns():
             if questions.get_type(question) in ("Q", "M"):
                 names.extend([questions.get_text(question), "", "", percent_ques])
-                qn.extend([question, question, question, question])
+                qn.extend([questions.get_label(question)] * 4)
                 ans_value.extend([questions.get_value(question, i + 1) for i in range(4)])
                 ans_letter.extend([chr(65 + i) for i in range(4)])
                 ans_perc.extend([percent_answ] * 4)
