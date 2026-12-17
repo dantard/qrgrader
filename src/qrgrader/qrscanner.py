@@ -31,7 +31,9 @@ def main():
     parser.add_argument('-B', '--begin', type=int, help='First page to process', default=0)
     parser.add_argument('-c', '--correct', help='Correct QRs position (according to -x -y and -z)', action="store_true")
     parser.add_argument('-C', '--encrypt', help='Encrypt PDF files', action="store_true")
-    parser.add_argument('-d', '--dpi', help='Dot per inch', type=int, default=400)
+    # Removed by Claude: -d/--dpi. The pages are always read at 400 dpi (PageProcessor
+    # did not receive it), whatever the resolution of the scan, and several sizes
+    # assume 400 dpi (120 and 500 pixels), so another value could only cause errors
     parser.add_argument('-e', '--reconstruct', help='Reconstruct exams', action="store_true")
     parser.add_argument('-E', '--end', type=int, help='Last page to process', default=None)
     parser.add_argument('-g', '--export', type=str, help='Export project for storage', default=None)
@@ -62,7 +64,7 @@ def main():
     dir_temp_scanner, _ = get_temp_paths(get_date(), os.getcwd() if args.get("temp") is None else args.get("temp"))
 
     prefix = str(get_date()) + "_"
-    ppm = args.get("dpi") / 25.4
+    ppm = 400 / 25.4  # Changed by Claude: it was args.get("dpi") (-d removed)
     ws_date = get_date()
 
     if args.get("export") is not None:
@@ -173,7 +175,8 @@ def main():
                 # Apply the redactions
                 page.apply_redactions()
                 # Get the images with the marked codes
-                pix = page.get_pixmap(matrix=pymupdf.Matrix(args.get("dpi") / 72, args.get("dpi") / 72))
+                # Changed by Claude: 400 dpi, it was args.get("dpi") (-d removed)
+                pix = page.get_pixmap(matrix=pymupdf.Matrix(400 / 72, 400 / 72))
                 # Insert the new page and the image inside it
                 new_page = new_pdf.new_page()
                 new_page.insert_image(new_page.rect, stream=pix.tobytes("jpg"), width=pix.width, height=pix.height)

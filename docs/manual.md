@@ -574,8 +574,9 @@ looking at the "NO" ([chapter 8](#a-student-changed-an-answer)).
 
 ## 7. Scanning
 
-1. Scan all the pages **in colour and at 400 dpi**. The order does not matter, nor does it
-   matter if a page is upside down. You can make one big PDF or several.
+1. Scan all the pages **in colour, at 300 dpi or more**. You do not need to tell the
+   program the resolution. The order does not matter, nor does it matter if a page is
+   upside down. You can make one big PDF or several.
 2. Put the PDF files in the `scanned` folder.
 3. Type:
 
@@ -935,7 +936,6 @@ The old way of writing groups still works. Each question has its own number, and
 | `qrsheets -w "Name" -u file` | Upload a file to Google Sheets |
 
 `qrgenerator` and `qrscanner` use 4 processor cores. With `-j 8` they use 8 and go faster.
-If you cannot scan at 400 dpi, tell `qrscanner -p` the resolution with `-d 300`.
 
 To share a workspace with other teachers through Google Drive, see
 [qrworkspace.md](qrworkspace.md).
