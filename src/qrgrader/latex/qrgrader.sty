@@ -6,7 +6,7 @@
 % 
 \NeedsTeXFormat{LaTeX2e}[1994/06/01]
 \ProvidesPackage{qrgrader}
-[2011/01/11 v0.01 LaTeX package for automatically grading exams]
+[2026/12/17 v1.0 LaTeX package for automatically grading exams]
 \RequirePackage{readarray}
 \RequirePackage{datatool}
 \RequirePackage{tikz}
@@ -91,6 +91,7 @@
 \else
     %AZTEC
     \ifnum\pdfstrcmp{\isdraft}{draft}=0
+        \PackageWarningNoLine{qrgrader}{DRAFT mode: codes are NOT printed, do not use this PDF for an exam}
         % WITH SCALING
         %\newcommand\matcode[1]{\wlog{MATCODE:#1}\IfBeginWith{#1}{\#}{}{\zsavepos{QRPOSE,#1}}\scalebox{\barsize}{\begin{pspicture}[shift=-0.24](-.25,-.25)(.4,.4)\end{pspicture}}}
         % WITHOUT SCALING
@@ -119,6 +120,8 @@
       }
    }
 
+% Answer permutations used by encode=yes, one row per question: the 24 possible
+% orders, twice, for up to 48 questions. MUST match Code.permut in code.py
 \def\data
 {5 6 7 8
 5 6 8 7
@@ -169,42 +172,56 @@
 8 7 5 6
 8 7 6 5}
 
-\readarray\data\permut[24,4]
+\readarray\data\permut[48,4]
 
 \newcounter{qn}
 \setcounter{qn}{1}
-\newcommand{\setexamid}[1]{%
-    \newcount\examcount
-    \newcount\examidcount
-    \examcount=#1
-    \divide\examcount by 1000
-    \multiply\examcount by 1000
-    \examidcount=#1
-    \advance\examidcount by -\examcount
-    \edef\examid{\the\examidcount}%
+% \examid = last three digits of #1
+\ExplSyntaxOn
+\newcommand{\setexamid}[1]{\edef\examid{\int_eval:n{\int_mod:nn{#1}{1000}}}}
+\ExplSyntaxOff
+
+% SHUFFLING: questions are sorted by \questionvalue, made of three parts:
+%     random (100-999) | id (4 digits) | position (1 digit)
+% The id is that of the group, or that of the question itself if it has no group,
+% so nothing can end up inside a group even if the random parts are the same.
+% Max value 99999999: always use \numexpr, pgfmath fails with numbers over 16383.
+% #1 random, #2 id, #3 position
+\newcommand{\qr@setvalue}[3]{%
+    \ifnum\numexpr#2\relax>9999
+        \PackageError{qrgrader}{Question or group id '#2' is too large}{The maximum id is 9999}%
+    \fi
+    \edef\questionvalue{\the\numexpr(#1)*100000+(#2)*10+(#3)\relax}%
+}
+% Larger than any value above: open questions and empty pages go last
+\newcommand{\qr@lastvalue}{999999999}
+
+% \qr@grouprandom = random part shared by all the members of group #1
+\newcommand{\qr@groupvalue}[1]{%
+    \setexamid{\uniqueid}%
+    \pgfmathsetseed{\numexpr #1 + \examid \relax}%
+    \pgfmathparse{random(100,999)}%
+    \edef\qr@grouprandom{\pgfmathresult}%
 }
 
 %GENERIC QUESTION
 \newkeycommand*\question
-[score=, penalty=, brief=, enum correct={a,b,c,d}, main=, ordered=, style={default,list,matrix,redundant,open,horizontal
-},shownum={yes,no,none}][6]
+[score=, penalty=, brief=, enum correct={a,b,c,d}, main=, enum ordered={no,yes},
+ enum style={default,list,matrix,horizontal}, enum shownum={yes,no,none}][6]
 {
     \ifcommandkey{main}{%
-        \setexamid{\uniqueid}
-        \pgfmathsetseed{\numexpr \commandkey{main} * 1 + \examid \relax}
-        \pgfmathparse{random(100,999)}
-        \edef\tentimes{\the\numexpr\pgfmathresult*10\relax}
+        \qr@groupvalue{\commandkey{main}}
         \ifnum\pdfstrcmp{\commandkey{ordered}}{yes}=0
-            \pgfmathparse{1}
+            \def\pgfmathresult{1}% \pgfmathparse{1} would give 1.0
         \else
             \pgfmathsetseed{\numexpr #1 * 1 + \examid \relax}
             \pgfmathparse{random(1,8)}
         \fi
-        \edef\questionvalue{\the\numexpr\tentimes+\pgfmathresult\relax}
+        \qr@setvalue{\qr@grouprandom}{\commandkey{main}}{\pgfmathresult}
     }
     {
-        \pgfmathparse{random(1000,9999)}
-        \edef\questionvalue{\the\numexpr\pgfmathresult\relax}
+        \pgfmathparse{random(100,999)}
+        \qr@setvalue{\pgfmathresult}{#1}{0}
     }
     %\pgfmathsetseed{1}
     \DTLnewrow{list}%
@@ -224,18 +241,20 @@
     \dtlexpandnewvalue
         \DTLnewdbentry{list}{correct}{\commandkey{correct}}%
         \DTLnewdbentry{list}{score}{\ifcommandkey{score}%{\textbf{($+$\commandkey{score}\hspace{-0.25em}}}{}
-        {\textbf{($+$\commandkey{score}}}{}
+        {\textbf{($+$\commandkey{score}}}{}%
         %\ifcommandkey{penalty}{\textbf{|$-$\commandkey{penalty})}}{\textbf{)}}
-        \ifcommandkey{penalty}{\textbf{\texttt{|}$-$\commandkey{penalty}\hspace{0.00em})}}
+        \ifcommandkey{penalty}{ \textbf{\texttt{|}$-$\commandkey{penalty}\hspace{0.00em})}}
         {\ifcommandkey{score}{\textbf{)}}{}} %0.55em
         }%
         \DTLnewdbentry{list}{style}{\commandkey{style}}
         \DTLnewdbentry{list}{shownum}{\commandkey{shownum}}
+        \DTLnewdbentry{list}{main}{\ifcommandkey{main}{\commandkey{main}}{0}}
         \DTLnewdbentry{list}{value}{\questionvalue}
 	\DTLnewdbentry{list}{brief}{\commandkey{brief}}
         %\DTLnewdbentry{list}{main}{\commandkey{main}}
     \dtlnoexpandnewvalue
 
+    % Line read by qrgenerator: id;;type;;correct;;score;;penalty;;brief (exactly 6 fields)
     \typeout{;;;#1;;Q;;\commandkey{correct};;%
         \ifcommandkey{score}{\commandkey{score}}{0};;%
         \ifcommandkey{penalty}{-\commandkey{penalty}}{0};;%
@@ -247,28 +266,28 @@
     \expandafter\xdef\csname rnd #1\endcsname{\the\numexpr\pgfmathresult*1\relax}
 }
 
-\newkeycommand*\mainquestion[brief=][3]
-{       \setexamid{\uniqueid}
-        \pgfmathsetseed{\numexpr #1 * 1 + \examid \relax}
-        \pgfmathparse{random(100,999)}
-        \edef\tentimes{\the\numexpr\pgfmathresult*10\relax}
+% newpage=no keeps the group in the current page if there is room for it
+% shownum=yes numbers the group (10) and its questions (10.1, 10.2...)
+% shownum=no  prints no number and its questions are numbered as the others
+\newkeycommand*\mainquestion[brief=, enum newpage={yes,no}, enum shownum={yes,no}][3]
+{
+        \qr@groupvalue{#1}
+        \qr@setvalue{\qr@grouprandom}{#1}{0}
         \DTLnewrow{list}%
         \DTLnewdbentry{list}{id}{#1}%
         \DTLnewdbentry{list}{label}{#3}%
         \DTLnewdbentry{list}{qa}{#2}%
         \dtlexpandnewvalue
-            \DTLnewdbentry{list}{style}{mainquestion}
-            \DTLnewdbentry{list}{value}{\tentimes}
+            \DTLnewdbentry{list}{shownum}{\commandkey{shownum}}
+            \DTLnewdbentry{list}{style}{\ifnum\pdfstrcmp{\commandkey{newpage}}{no}=0 mainquestionsamepage\else mainquestion\fi}
+            \DTLnewdbentry{list}{value}{\questionvalue}
         \dtlnoexpandnewvalue
         \expandafter\xdef\csname rnd \theqn\endcsname{\the\numexpr\pgfmathresult*1\relax}
 }
 
 \newkeycommand*\vfillquestion[main=][1]
-{       \setexamid{\uniqueid}
-        \pgfmathsetseed{\numexpr \commandkey{main} * 1 + \examid \relax}
-        \pgfmathparse{random(100,999)}
-        \edef\tentimes{\the\numexpr\pgfmathresult*10\relax}
-        \edef\questionvalue{\the\numexpr\tentimes+9\relax}
+{       \qr@groupvalue{\commandkey{main}}
+        \qr@setvalue{\qr@grouprandom}{\commandkey{main}}{9}
         \DTLnewrow{list}%
         %\DTLnewdbentry{list}{id}{#1}%
         \DTLnewdbentry{list}{label}{#1}%
@@ -289,7 +308,7 @@
 
 %DEVELQUESTION
 \newkeycommand*\develquestion
-[score=, brief=, style={default,list,matrix,redundant,open,horizontal}][3]
+[score=, brief=][3]
 {
         \pgfmathparse{random(99999,99999)}
         \DTLnewrow{list}%
@@ -306,7 +325,7 @@
             \DTLnewdbentry{list}{correct}{a}%
             \DTLnewdbentry{list}{score}{\ifcommandkey{score}{\textbf{(+\commandkey{score})}}{}}%
             \DTLnewdbentry{list}{style}{devel}
-            \DTLnewdbentry{list}{value}{\the\numexpr\pgfmathresult*1\relax}
+            \DTLnewdbentry{list}{value}{\qr@lastvalue}
             \DTLnewdbentry{list}{appendix}{}
             \DTLnewdbentry{list}{brief}{\commandkey{brief}}
         \dtlnoexpandnewvalue
@@ -327,7 +346,7 @@
         \DTLnewdbentry{list}{label}{#2}%
         \dtlexpandnewvalue
             \DTLnewdbentry{list}{style}{empty}
-            \DTLnewdbentry{list}{value}{\the\numexpr\pgfmathresult*1\relax}
+            \DTLnewdbentry{list}{value}{\qr@lastvalue}
         \dtlnoexpandnewvalue
         \expandafter\xdef\csname rnd \theqn\endcsname{\the\numexpr\pgfmathresult*1\relax}
 }
@@ -350,12 +369,59 @@
         \dtlnoexpandnewvalue
 }
 
-\newkeyenvironment*{exam}[enum style={default,list,matrix,redundant,horizontal}, enum shuffle={all,questions,answers, off, no, none}, first=1, newpage=100, enum showcorrect={no, yes}, showbrief={no, yes}, enum encode={no, yes}, showorig={no, yes}]
+% Set \qstyle from a style name; unknown names (e.g. 'default') leave it unchanged
+\newcommand{\qr@defstyle}[2]{\expandafter\def\csname qr@style@#1\endcsname{#2}}
+\qr@defstyle{matrix}{0}
+\qr@defstyle{list}{2}
+\qr@defstyle{horizontal}{4}
+\qr@defstyle{devel}{5}
+\qr@defstyle{empty}{6}
+\qr@defstyle{mainquestion}{7}
+\qr@defstyle{mainquestionsamepage}{7}
+\qr@defstyle{vfillquestion}{8}
+\newcommand{\qr@setstyle}[1]{\ifcsname qr@style@#1\endcsname\edef\qstyle{\csname qr@style@#1\endcsname}\fi}
+
+% Numbering of the questions. Those of a numbered group are group.1, group.2...
+\newcounter{qr@sub}
+\newcommand{\qr@currentgroup}{}
+\newcommand{\qr@groupnumber}{}
+% Start group #1, numbered with the current item
+\newcommand{\qr@startgroup}[1]{%
+    \xdef\qr@currentgroup{#1}%
+    \xdef\qr@groupnumber{\arabic{\@enumctr}}%
+    \setcounter{qr@sub}{0}%
+}
+% \item with the number of the current question
+\newcommand{\qr@item}{%
+    \ifnum\pdfstrcmp{\theMain}{\qr@currentgroup}=0
+        \stepcounter{qr@sub}\item[\qr@groupnumber.\arabic{qr@sub}]%
+    \else
+        \item
+    \fi
+}
+% \item without number: it is counted anyway
+\newcommand{\qr@hiddenitem}{%
+    \ifnum\pdfstrcmp{\theMain}{\qr@currentgroup}=0
+        \stepcounter{qr@sub}%
+    \else
+        \stepcounter{\@enumctr}%
+    \fi
+    \item[]%
+}
+
+% One answer (three table cells): #1 letter, #2 code digit, #3 minipage alignment, #4 minipage width, #5 text
+\newcommand{\qr@answer}[5]{%
+    \adjustbox{valign=m}{#1)} &
+    \adjustbox{valign=m}{\framebox{\matcode{\uniqueid\two@digits{\theId}#2}}} &
+    \adjustbox{valign=m}{\begin{minipage}[#3]{#4}#5\end{minipage}}%
+}
+
+\newkeyenvironment*{exam}[enum style={default,list,matrix,horizontal}, enum shuffle={all,questions,answers, off, no, none}, first=1, newpage=100, enum showcorrect={no, yes}, enum showbrief={no, yes}, enum encode={no, yes}, enum showorig={no, yes}]
 {
         \DTLifdbexists{list}{\DTLcleardb{list}}{\DTLnewdb{list}}%
         \pgfmathsetseed{\uniqueid}
 }
-{       %%% DO NOT leave empty lines in this macro, it will fail to comiple
+{       %%% DO NOT leave empty lines in this macro, it will fail to compile
         %
         %  Shuffle questions (sort actually shuffles because of random values) if shuffle is required
         %
@@ -371,6 +437,7 @@
         %  Begin enumerate environment
         %
         \newcommand\np{0}
+        \gdef\qr@currentgroup{}%
         %
         \begin{enumerate}
         %\itemindent=-12pt
@@ -382,7 +449,7 @@
                 %%% \vfill
                 %
                 \DTLforeach*{list}{\theLabel=label,\theQA=qa,\theQB=qb,\theQC=qc,\theQD=qd, \theValue=value, \theIdOrig=id, \theOK=ok, \theStyle=style,
-                \theCorrect=correct, \theAppendix=appendix, \theScore=score, \theBrief=brief, \theShowNum=shownum}{
+                \theCorrect=correct, \theAppendix=appendix, \theScore=score, \theBrief=brief, \theShowNum=shownum, \theMain=main}{
                         %%
                         % Sums first parameter to \theIdOrig -> replace theIdOrig with theId for previous behavior
                         %%
@@ -436,10 +503,6 @@
                                 \fi
                         \fi
                         %%
-                        \ifnum\pdfstrcmp{\theStyle}{open}=0
-                            \newpage
-                        \fi
-                        %%
                         %\ifnum\np=5
                         %    \newpage
                         %    \begin{center}
@@ -482,48 +545,11 @@
                                 %
                                 %%% Exam style (overrides general)
                                 %
-                                \ifnum\pdfstrcmp{\commandkey{style}}{matrix}=0
-                                        \renewcommand{\qstyle}{0}
-                                \fi
-                                \ifnum\pdfstrcmp{\commandkey{style}}{redundant}=0
-                                        \renewcommand{\qstyle}{1}
-                                \fi
-                                \ifnum\pdfstrcmp{\commandkey{style}}{list}=0
-                                        \renewcommand{\qstyle}{2}
-                                \fi
-                                \ifnum\pdfstrcmp{\commandkey{style}}{horizontal}=0
-                                        \renewcommand{\qstyle}{4}
-                                \fi
+                                \qr@setstyle{\commandkey{style}}%
                                 %%
                                 % Question style (overrides general and per-exams)
                                 %%
-                                \ifnum\pdfstrcmp{\theStyle}{matrix}=0
-                                        \renewcommand{\qstyle}{0}
-                                \fi
-                                \ifnum\pdfstrcmp{\theStyle}{redundant}=0
-                                        \renewcommand{\qstyle}{1}
-                                \fi
-                                \ifnum\pdfstrcmp{\theStyle}{list}=0
-                                        \renewcommand{\qstyle}{2}
-                                \fi
-                                \ifnum\pdfstrcmp{\theStyle}{open}=0
-                                        \renewcommand{\qstyle}{3}
-                                \fi
-                                \ifnum\pdfstrcmp{\theStyle}{horizontal}=0
-                                        \renewcommand{\qstyle}{4}
-                                \fi
-                                \ifnum\pdfstrcmp{\theStyle}{devel}=0
-                                        \renewcommand{\qstyle}{5}
-                                \fi
-                                \ifnum\pdfstrcmp{\theStyle}{empty}=0
-                                        \renewcommand{\qstyle}{6}
-                                \fi
-                                \ifnum\pdfstrcmp{\theStyle}{mainquestion}=0
-                                        \renewcommand{\qstyle}{7}
-                                \fi
-                                \ifnum\pdfstrcmp{\theStyle}{vfillquestion}=0
-                                        \renewcommand{\qstyle}{8}
-                                \fi
+                                \qr@setstyle{\theStyle}%
                                 %%
                                 % qstyle = 0 -> matrix
                                 %%
@@ -531,7 +557,7 @@
                                         %%
                                         %% QUESTION
                                         %%
-                                        \item \theScore \briefname \theLabel \theAppendix% \opta~\optb~\optc~\optd~/~\theId\\
+                                        \qr@item \theScore \briefname \theLabel \theAppendix% \opta~\optb~\optc~\optd~/~\theId\\
                                         %%
                                         \setlength{\extrarowheight}{0.45cm}
                                         %%
@@ -541,21 +567,13 @@
                                         \begin{adjustwidth}{-44pt}{0pt}
                                         \begin{tabular}{m{1mm} m{\qrwidth} m{0.4\columnwidth} m{1mm} m{\qrwidth} m{0.4\columnwidth}}
                                                 %%
-                                                \adjustbox{valign=m}{a)} &
-                                                \adjustbox{valign=m}{\framebox{\matcode {\uniqueid\two@digits{\theId}\opta}}} &
-                                                \adjustbox{valign=m}{\begin{minipage}[t]{7cm}\enuna\end{minipage}} &
+                                                \qr@answer{a}{\opta}{t}{7cm}{\enuna} &
                                                 %%%%
-                                                \adjustbox{valign=m}{b)} &
-                                                \adjustbox{valign=m}{\framebox{\matcode{\uniqueid\two@digits{\theId}\optb}}} &
-                                                \adjustbox{valign=m}{\begin{minipage}[t]{7cm}\enunb\end{minipage}}\\
+                                                \qr@answer{b}{\optb}{t}{7cm}{\enunb}\\
                                                 %%%%
-                                                \adjustbox{valign=m}{c)} &
-                                                \adjustbox{valign=m}{\framebox{\matcode{\uniqueid\two@digits{\theId}\optc}}} &
-                                                \adjustbox{valign=m}{\begin{minipage}[t]{7cm}\enunc\end{minipage}} &
+                                                \qr@answer{c}{\optc}{t}{7cm}{\enunc} &
                                                 %%%%
-                                                \adjustbox{valign=m}{d)} &
-                                                \adjustbox{valign=m}{\framebox{\matcode{\uniqueid\two@digits{\theId}\optd}}} &
-                                                \adjustbox{valign=m}{\begin{minipage}[t]{7cm}\enund\end{minipage}}\\
+                                                \qr@answer{d}{\optd}{t}{7cm}{\enund}\\
                                                 %%%%
                                         \end{tabular}
                                         \end{adjustwidth}
@@ -569,7 +587,7 @@
                                         %%
                                         %% QUESTION
                                         %%
-                                        \item \theScore \briefname \theLabel \theAppendix
+                                        \qr@item \theScore \briefname \theLabel \theAppendix
                                         %%
                                         \setlength{\extrarowheight}{0.25cm}
                                         %%
@@ -579,57 +597,17 @@
                                         \begin{adjustwidth}{-46pt}{0pt}
                                         \begin{tabular}{m{1mm} m{\qrwidth} m{0.8\columnwidth}}
                                                 %%
-                                                \adjustbox{valign=m}{a)} &
-                                                \adjustbox{valign=m}{\framebox{\matcode{\uniqueid\two@digits{\theId}\opta}}} &
-                                                \adjustbox{valign=m}{\begin{minipage}[t]{0.88\columnwidth}\enuna \end{minipage}} \\[10pt]
+                                                \qr@answer{a}{\opta}{t}{0.88\columnwidth}{\enuna} \\[10pt]
                                                 %%%
-                                                \adjustbox{valign=m}{b)} &
-                                                \adjustbox{valign=m}{\framebox{\matcode{\uniqueid\two@digits{\theId}\optb}}} &
-                                                \adjustbox{valign=m}{\begin{minipage}[t]{0.88\columnwidth}\enunb\end{minipage}} \\[10pt]
+                                                \qr@answer{b}{\optb}{t}{0.88\columnwidth}{\enunb} \\[10pt]
                                                 %%%
-                                                \adjustbox{valign=m}{c)} &
-                                                \adjustbox{valign=m}{\framebox{\matcode{\uniqueid\two@digits{\theId}\optc}}} &
-                                                \adjustbox{valign=m}{\begin{minipage}[t]{0.88\columnwidth}\enunc\end{minipage}} \\[10pt]
+                                                \qr@answer{c}{\optc}{t}{0.88\columnwidth}{\enunc} \\[10pt]
                                                 %%%
-                                                \adjustbox{valign=m}{d)} &
-                                                \adjustbox{valign=m}{\framebox{\matcode{\uniqueid\two@digits{\theId}\optd}}} &
-                                                \adjustbox{valign=m}{\begin{minipage}[t]{0.88\columnwidth}\enund\end{minipage}} \\[10pt]
+                                                \qr@answer{d}{\optd}{t}{0.88\columnwidth}{\enund} \\[10pt]
                                                 %%%%
                                         \end{tabular}
                                         \end{adjustwidth}
                                         \vspace{10mm}
-                                \fi
-                                %%
-                                % qstyle = 3 -> open
-                                %%
-                                \ifnum\pdfstrcmp{\qstyle}{3}=0
-                                        %%
-                                        %% QUESTION
-                                        %%
-                                        \item \theScore \briefname \theLabel \theAppendix \\
-                                        %%
-                                        \setlength{\extrarowheight}{0.25cm}
-                                        %%
-                                        %% ANSWERS
-                                        %%
-                                        \begin{center}
-                                            \framebox{
-                                            \begin{tabular}{ l c c c c c c c c}
-                                                    %%
-                                                    %% SCORE %% Here theQA is used to contain the number of the second question
-                                                    \parbox[u]{3.2cm}{Reservado profesores\\No marque ningún QR} &
-                                                    \framebox{\matcode{\uniqueid\two@digits{\theId}1}} &
-                                                    \framebox{\matcode{\uniqueid\two@digits{\theId}2}} &
-                                                    \framebox{\matcode{\uniqueid\two@digits{\theId}3}} &
-                                                    \framebox{\matcode{\uniqueid\two@digits{\theId}4}} &
-                                                    \framebox{\matcode{\uniqueid\two@digits{\theQA}1}} &
-                                                    \framebox{\matcode{\uniqueid\two@digits{\theQA}2}} &
-                                                    \framebox{\matcode{\uniqueid\two@digits{\theQA}3}} &
-                                                    \framebox{\matcode{\uniqueid\two@digits{\theQA}4}}
-                                                    %%%%
-                                            \end{tabular}
-                                        }
-                                        \end{center}
                                 \fi
                                 %%
                                 % qstyle = 4 -> horizontal
@@ -639,12 +617,12 @@
                                         %% QUESTION
                                         %%
                                         \ifnum\pdfstrcmp{\theShowNum}{no}=0
-                                            \item[] \theScore \briefname \theLabel \theAppendix
+                                            \qr@hiddenitem \theScore \briefname \theLabel \theAppendix
                                         \else
                                             \ifnum\pdfstrcmp{\theShowNum}{none}=0
-                                            \item[]
+                                            \qr@hiddenitem
                                             \else
-                                                \item \theScore \briefname \theLabel \theAppendix
+                                                \qr@item \theScore \briefname \theLabel \theAppendix
                                             \fi
                                         \fi
                                         %%
@@ -656,21 +634,13 @@
                                         \begin{adjustwidth}{-44pt}{0pt}
                                         \begin{tabular}{m{1mm} m{\qrwidth} m{0.15\columnwidth} m{1mm} m{\qrwidth} m{0.15\columnwidth} m{1mm} m{\qrwidth} m{0.15\columnwidth} m{1mm} m{\qrwidth} m{0.15\columnwidth}}
                                                 %%
-                                                \adjustbox{valign=m}{a)} &
-                                                \adjustbox{valign=m}{\framebox{\matcode {\uniqueid\two@digits{\theId}\opta}}} &
-                                                \adjustbox{valign=m}{\begin{minipage}[m]{2.8cm}\enuna\end{minipage}} &
+                                                \qr@answer{a}{\opta}{m}{2.8cm}{\enuna} &
                                                 %%%%
-                                                \adjustbox{valign=m}{b)} &
-                                                \adjustbox{valign=m}{\framebox{\matcode{\uniqueid\two@digits{\theId}\optb}}} &
-                                                \adjustbox{valign=m}{\begin{minipage}[m]{2.8cm}\enunb\end{minipage}} &
+                                                \qr@answer{b}{\optb}{m}{2.8cm}{\enunb} &
                                                 %%%%
-                                                \adjustbox{valign=m}{c)} &
-                                                \adjustbox{valign=m}{\framebox{\matcode{\uniqueid\two@digits{\theId}\optc}}} &
-                                                \adjustbox{valign=m}{\begin{minipage}[m]{2.8cm}\enunc\end{minipage}} &
+                                                \qr@answer{c}{\optc}{m}{2.8cm}{\enunc} &
                                                 %%%%
-                                                \adjustbox{valign=m}{d)} &
-                                                \adjustbox{valign=m}{\framebox{\matcode{\uniqueid\two@digits{\theId}\optd}}} &
-                                                \adjustbox{valign=m}{\begin{minipage}[m]{2.8cm}\enund\end{minipage}}\\
+                                                \qr@answer{d}{\optd}{m}{2.8cm}{\enund}\\
                                                 %%%%
                                         \end{tabular}
                                         \end{adjustwidth}
@@ -708,7 +678,12 @@
                                 %% qstyle = 7 -> mainquestion
                                 %%
                                 \ifnum\pdfstrcmp{\qstyle}{7}=0
-                                    \item[]
+                                    \ifnum\pdfstrcmp{\theShowNum}{no}=0
+                                        \gdef\qr@currentgroup{}%
+                                        \item[]
+                                    \else
+                                        \item \qr@startgroup{\theIdOrig}%
+                                    \fi
                                     \theQA
                                     \begin{flushright}
                                     \begin{minipage}{0.965\textwidth}
@@ -725,6 +700,10 @@
                                 \fi
                                 %%
                         }
+                        % Do not leave the common text alone at the bottom of a page
+                        \ifnum\pdfstrcmp{\theStyle}{mainquestionsamepage}=0
+                            \endgraf\nobreak
+                        \fi
                         \vfill
                 }
         %%%
@@ -776,7 +755,7 @@
 
 
 \newcommand{\IDMatrix}[4]{%
-  % #1 = framebox width
+  % #1 = framebox width (unused, kept for compatibility)
   % #2 = code infix
   % #3 = row label prefix
   % #4 = number of rows
@@ -897,18 +876,8 @@
   \input{#1}%
 }
 
-\newcommand{\usecodex}{
-    \begin{center}
-    \vspace{-2mm}
-    \fbox{\rule{0pt}{2ex}
-    \begin{minipage}[t]{0.97\textwidth}
-    \UseVerbatim{\brief}
-    \vspace{-3pt}
-    \end{minipage}
-    }
-    \end{center}
-}
-
+% Same as \usecode, for the file loaded by \addquestion
+\newcommand{\usecodex}{\usecode{\brief}}
 
 \endinput
 %%
