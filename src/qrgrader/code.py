@@ -46,7 +46,7 @@ class Code:
             self.question = int(self.data[9:11])
             self.answer = int(self.data[11])
             if self.answer not in [1, 2, 3, 4]:
-                permut = self.permut[self.question - 1]
+                permut = self.permut[(self.question - 1) % len(self.permut)]
                 self.answer = int(permut.index(self.answer)) + 1
                 self.data = self.data[:11] + str(self.answer)
             self.type = self.TYPE_A

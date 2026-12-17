@@ -121,7 +121,8 @@
    }
 
 % Answer permutations used by encode=yes, one row per question: the 24 possible
-% orders, twice, for up to 48 questions. MUST match Code.permut in code.py
+% orders, twice. From question 49 on it starts again (see \qr@permutrow).
+% MUST match Code.permut in code.py
 \def\data
 {5 6 7 8
 5 6 8 7
@@ -173,6 +174,9 @@
 8 7 6 5}
 
 \readarray\data\permut[48,4]
+\ExplSyntaxOn
+\newcommand{\qr@permutrow}{\int_eval:n{\int_mod:nn{\theId-1}{48}+1}}
+\ExplSyntaxOff
 
 \newcounter{qn}
 \setcounter{qn}{1}
@@ -612,13 +616,13 @@
                         %%
                         \ifnum\pdfstrcmp{\commandkey{encode}}{yes}=0
                             \DTLgetvalue{\optaa}{opti}{1}{2}
-                            \renewcommand{\opta}{\permut[\theId,\toint{\optaa}]}
+                            \renewcommand{\opta}{\permut[\qr@permutrow,\toint{\optaa}]}
                             \DTLgetvalue{\optbb}{opti}{2}{2}
-                            \renewcommand{\optb}{\permut[\theId,\toint{\optbb}]}
+                            \renewcommand{\optb}{\permut[\qr@permutrow,\toint{\optbb}]}
                             \DTLgetvalue{\optcc}{opti}{3}{2}
-                            \renewcommand{\optc}{\permut[\theId,\toint{\optcc}]}
+                            \renewcommand{\optc}{\permut[\qr@permutrow,\toint{\optcc}]}
                             \DTLgetvalue{\optdd}{opti}{4}{2}
-                            \renewcommand{\optd}{\permut[\theId,\toint{\optdd}]}
+                            \renewcommand{\optd}{\permut[\qr@permutrow,\toint{\optdd}]}
                         \fi
                         %% \vfill %\hspace{-0.5cm}
                         \vbox{
