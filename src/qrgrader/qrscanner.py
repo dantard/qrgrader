@@ -326,10 +326,21 @@ def main():
             # print("answers: {}".format(answers))
             # print("openq: {}".format(openq))
 
+            # Groups graded as a whole have their own columns instead of those of their questions
+            xls_questions = Questions(dir_xls + prefix + "questions.csv")
+            groups = xls_questions.get_groups() if xls_questions.load() else []
+            if groups:
+                questions = [q for q in xls_questions.get_columns() if xls_questions.get_type(q) != "O"]
+
             for exam in exams:
                 exam_codes = type_a.select(exam=exam)
                 line = f"{date}\t{exam}"
                 for question in questions:
+                    if question in groups:
+                        group_answer = xls_questions.get_group_answer(question, exam_codes)
+                        line += "".join("\t1" if answer == group_answer else "\t0" for answer in answers)
+                        continue
+
                     for answer in answers:
                         result = exam_codes.first(question=question, answer=answer)
                         line += "\t1" if result is None or result.marked else "\t0"
@@ -367,8 +378,8 @@ def main():
         names, qn, ans_letter, ans_value, ans_perc = [], [], [], [], []
 
         num_open = 0
-        for question in questions.get_questions():
-            if questions.get_type(question) == "Q":
+        for question in questions.get_columns():
+            if questions.get_type(question) in ("Q", "M"):
                 names.extend([questions.get_text(question), "", "", percent_ques])
                 qn.extend([question, question, question, question])
                 ans_value.extend([questions.get_value(question, i + 1) for i in range(4)])
@@ -448,12 +459,13 @@ def main():
             print("   Annotating exam {}".format(exam), end="\r")
             filename = dir_publish + "{}{:03d}.pdf".format(date, exam)
             pdf_file = pymupdf.open(filename)
+            exam_codes = codes.select(type=Code.TYPE_A, exam=exam)
             for page in pdf_file:
 
                 for annot in page.annots():
                     page.delete_annot(annot)
 
-                this_page = codes.select(type=Code.TYPE_A, exam=exam, page=page.number + 1)
+                this_page = exam_codes.select(page=page.number + 1)
                 for code in this_page:
                     if code.marked:
                         x, y = code.get_pos()
@@ -461,7 +473,7 @@ def main():
                         r = pymupdf.Rect(xdisp + x*zoom, ydisp + y*zoom, xdisp + x*zoom + w*zoom, ydisp + y*zoom + h*zoom)
                         annot = page.add_rect_annot(r)
                         annot.set_border(width=2)
-                        if questions.get_value(code.question, code.answer) > 0:
+                        if questions.get_mark_value(code, exam_codes) > 0:
                             annot.set_colors(stroke=(0, 1, 0))
                         else:
                             annot.set_colors(stroke=(1, 0, 0))

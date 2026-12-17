@@ -177,6 +177,45 @@ def average(values):
         % Blank space at the end of a group
         \vfillquestion[main=1001]{2cm}
 
+        %%%%%%%%%%%%%%%% GROUPS GRADED AS A WHOLE %%%%%%%%%%%%%%%%
+        %
+        % With the options a, b, c and penalty, the group has only one score:
+        %   a, b, c: score if the first (a), the second (b) or the third (c) answer
+        %            is marked in ALL the questions of the group. The order is that
+        %            of this file, even if the answers are shuffled.
+        %   penalty: subtracted for any other combination. The fourth answers must
+        %            always be wrong. If b or c are not given, they are wrong too.
+        % The group is worth 0 if any of its questions is not answered.
+        % Its questions cannot have score or penalty.
+
+        \mainquestion[a=2, b=1, penalty=0.5, brief=whole]{1002}
+        {\textbf{Group graded as a whole}: all the questions must be answered}
+        {A ball is dropped from a height of 20 m. Use $g = 10$ m/s$^2$.}
+
+        \question[brief=whole1, main=1002, ordered=yes, style=horizontal]{16}
+        {
+        How long does it take to reach the ground?}
+        {2 s}
+        {4 s}
+        {1 s}
+        {20 s}
+
+        \question[brief=whole2, main=1002, ordered=yes, style=horizontal]{17}
+        {
+        With that time, which is its final speed?}
+        {20 m/s}
+        {40 m/s}
+        {10 m/s}
+        {2 m/s}
+
+        \question[brief=whole3, main=1002, ordered=yes, style=horizontal]{18}
+        {
+        With that speed and a mass of 1 kg, which is its final kinetic energy?}
+        {200 J}
+        {800 J}
+        {50 J}
+        {20 J}
+
         %%%%%%%%%%%%%%%% OPEN QUESTIONS %%%%%%%%%%%%%%%%
         %
         % \develquestion[options]{id}{title}{text} starts a new page.

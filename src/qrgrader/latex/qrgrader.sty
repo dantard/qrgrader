@@ -255,10 +255,19 @@
     \dtlnoexpandnewvalue
 
     % Line read by qrgenerator: id;;type;;correct;;score;;penalty;;brief (exactly 6 fields)
-    \typeout{;;;#1;;Q;;\commandkey{correct};;%
-        \ifcommandkey{score}{\commandkey{score}}{0};;%
-        \ifcommandkey{penalty}{-\commandkey{penalty}}{0};;%
-        \ifcommandkey{brief}{\commandkey{brief}}{Empty};;;}% 6 campos: formato de qrgrader-main
+    % or, if its group is graded as a whole: id;;G;;group;;brief
+    \ifcommandkey{main}{\edef\qr@main{\commandkey{main}}}{\def\qr@main{0}}%
+    \expandafter\gdef\csname qr@groupseen@\qr@main\endcsname{}%
+    \ifcsname qr@scored@\qr@main\endcsname
+        \ifcommandkey{score}{\qr@noscore{#1}}{}%
+        \ifcommandkey{penalty}{\qr@noscore{#1}}{}%
+        \typeout{;;;#1;;G;;\qr@main;;\ifcommandkey{brief}{\commandkey{brief}}{Empty};;;}%
+    \else
+        \typeout{;;;#1;;Q;;\commandkey{correct};;%
+            \ifcommandkey{score}{\commandkey{score}}{0};;%
+            \ifcommandkey{penalty}{-\commandkey{penalty}}{0};;%
+            \ifcommandkey{brief}{\commandkey{brief}}{Empty};;;}%
+    \fi
 
 
 %    \mymessage{#2;;#3;;#4;;#5;;#6;;;}
@@ -266,11 +275,48 @@
     \expandafter\xdef\csname rnd #1\endcsname{\the\numexpr\pgfmathresult*1\relax}
 }
 
+% GROUPS GRADED AS A WHOLE: \mainquestion[a=1, b=2, c=0.1, penalty=0.5]{id}...
+%   a, b, c: score if the answer marked in ALL the questions of the group is the
+%            first (a), the second (b) or the third (c), as written in the .tex.
+%            b and c are worth as any other combination if they are not given.
+%   penalty: subtracted for any other combination (the fourth is always wrong)
+%   The group is worth 0 if any of its questions is not answered.
+% Without these options each question of the group is graded on its own.
+\newcommand{\qr@needsa}[1]{\PackageError{qrgrader}{Option 'a' is needed to give a score to group #1}{}}
+\newcommand{\qr@noscore}[1]{\PackageError{qrgrader}{Question #1 cannot have score or penalty: its group is graded as a whole}{}}
+\newcommand{\qr@scoregroup}[5]{% #1 id, #2 a, #3 b, #4 c, #5 penalty
+    \ifcsname qr@groupseen@#1\endcsname
+        \PackageError{qrgrader}{\string\mainquestion{#1} must be before its questions}{}%
+    \fi
+    \expandafter\gdef\csname qr@scored@#1\endcsname{}%
+    \edef\qr@valuea{\fpeval{#2}}%
+    \edef\qr@valueb{\fpeval{#3}}%
+    \edef\qr@valuec{\fpeval{#4}}%
+    \edef\qr@valued{\fpeval{0-(#5)}}%
+    \edef\qr@valuemax{\fpeval{max(#2,#3,#4)}}%
+}
+
 % newpage=no keeps the group in the current page if there is room for it
 % shownum=yes numbers the group (10) and its questions (10.1, 10.2...)
 % shownum=no  prints no number and its questions are numbered as the others
-\newkeycommand*\mainquestion[brief=, enum newpage={yes,no}, enum shownum={yes,no}][3]
+\newkeycommand*\mainquestion[brief=, a=, b=, c=, penalty=, enum newpage={yes,no}, enum shownum={yes,no}][3]
 {
+        \def\qr@groupscore{}%
+        \ifcommandkey{a}{%
+            \edef\qr@penalty{\ifcommandkey{penalty}{\commandkey{penalty}}{0}}%
+            \qr@scoregroup{#1}{\commandkey{a}}%
+                {\ifcommandkey{b}{\commandkey{b}}{0-(\qr@penalty)}}%
+                {\ifcommandkey{c}{\commandkey{c}}{0-(\qr@penalty)}}%
+                {\qr@penalty}%
+            \edef\qr@groupscore{($+$\qr@valuemax\ifcommandkey{penalty}{ \noexpand\texttt{|}$-$\commandkey{penalty}}{})}%
+            % Line read by qrgenerator: id;;type;;A;;B;;C;;D;;brief
+            \typeout{;;;#1;;M;;\qr@valuea;;\qr@valueb;;\qr@valuec;;\qr@valued;;%
+                \ifcommandkey{brief}{\commandkey{brief}}{Empty};;;}%
+        }{%
+            \ifcommandkey{b}{\qr@needsa{#1}}{}%
+            \ifcommandkey{c}{\qr@needsa{#1}}{}%
+            \ifcommandkey{penalty}{\qr@needsa{#1}}{}%
+        }%
         \qr@groupvalue{#1}
         \qr@setvalue{\qr@grouprandom}{#1}{0}
         \DTLnewrow{list}%
@@ -279,6 +325,7 @@
         \DTLnewdbentry{list}{qa}{#2}%
         \dtlexpandnewvalue
             \DTLnewdbentry{list}{shownum}{\commandkey{shownum}}
+            \DTLnewdbentry{list}{score}{\ifx\qr@groupscore\@empty\else\textbf{\qr@groupscore\space}\fi}
             \DTLnewdbentry{list}{style}{\ifnum\pdfstrcmp{\commandkey{newpage}}{no}=0 mainquestionsamepage\else mainquestion\fi}
             \DTLnewdbentry{list}{value}{\questionvalue}
         \dtlnoexpandnewvalue
@@ -687,7 +734,7 @@
                                     \else
                                         \item \qr@startgroup{\theIdOrig}%
                                     \fi
-                                    \theQA
+                                    \theScore\theQA
                                     \begin{flushright}
                                     \begin{minipage}{0.965\textwidth}
                                     \centering

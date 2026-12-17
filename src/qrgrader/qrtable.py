@@ -84,8 +84,8 @@ def main():
     names, qn, ans_letter, ans_value = [""] * (inserted + 2), [""] * (inserted + 2), [""] * (inserted + 2), [""] * (inserted + 2)
     ans_perc = ["Exam ID", "#", "NIA", "Q", "O", "T"]
 
-    for question in questions.get_questions():
-        if questions.get_type(question) == "Q":
+    for question in questions.get_columns():
+        if questions.get_type(question) in ("Q", "M"):
             names.extend([questions.get_text(question), "", "", percent_ques])
             qn.extend([question, question, question, question])
             ans_value.extend([questions.get_value(question, i + 1) for i in range(4)])

@@ -99,6 +99,56 @@ class Questions:
     def get_questions(self):
         return self.questions.index.tolist()
 
+    # GROUPS GRADED AS A WHOLE
+    # The group is a question of type M, without codes, that has the values.
+    # Its questions (type G) have the codes and are worth nothing.
+
+    def get_groups(self):
+        return [q for q in self.get_questions() if self.get_type(q) == "M"]
+
+    def get_group(self, question):
+        return int(self.questions.loc[question, "MAIN"])
+
+    def get_group_questions(self, group):
+        return [q for q in self.get_questions() if self.get_type(q) == "G" and self.get_group(q) == group]
+
+    def get_columns(self):
+        """Questions that have a column in the raw and table files, in order"""
+        if not self.get_groups():
+            return self.get_questions()
+
+        def position(question):
+            if self.get_type(question) == "M":
+                return min(self.get_group_questions(question), default=question)
+            return question
+
+        closed = [q for q in self.get_questions() if self.get_type(q) in ("Q", "M")]
+        opened = [q for q in self.get_questions() if self.get_type(q) == "O"]
+        return sorted(closed, key=position) + sorted(opened)
+
+    def get_group_answer(self, group, exam_codes):
+        """Answer of the group in an exam: 1, 2 or 3 if that is the only one marked in
+        all its questions, 4 for any other combination and None if it is incomplete"""
+        marked = []
+        for question in self.get_group_questions(group):
+            codes = [exam_codes.first(question=question, answer=i) for i in (1, 2, 3, 4)]
+            # As in the rest of the questions, a missing code is a marked one
+            marked.append([i for i, code in enumerate(codes, 1) if code is None or code.marked])
+
+        if not marked or not all(marked):
+            return None
+        if all(m == marked[0] for m in marked) and len(marked[0]) == 1:
+            return marked[0][0]
+        return 4
+
+    def get_mark_value(self, code, exam_codes):
+        """Value that tells if a marked code is right (> 0) or wrong"""
+        if self.get_type(code.question) != "G":
+            return self.get_value(code.question, code.answer)
+        group = self.get_group(code.question)
+        answer = self.get_group_answer(group, exam_codes)
+        return 0 if answer is None else self.get_value(group, answer)
+
 
 class Generated(CodeSet):
 

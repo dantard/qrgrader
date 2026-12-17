@@ -652,6 +652,7 @@ class MainWindow(QMainWindow):
 
         marks = {}
         exam_id = self.current_exam % 1000
+        exam_codes = self.type_a.select(exam=exam_id)
 
         for index in range(self.swik.renderer.get_document_length()):
             page_codes_type_a = self.type_a.select(exam=exam_id, pdf_page=index + 1)
@@ -662,7 +663,7 @@ class MainWindow(QMainWindow):
                 r.setParentItem(self.swik.view.get_page(index))
                 marks[code] = r
                 if code.marked:
-                    if self.xls_questions.get_value(code.question, code.answer) > 0:
+                    if self.xls_questions.get_mark_value(code, exam_codes) > 0:
                         r.setPen(QPen(Qt.green, 2))
                     else:
                         r.setPen(QPen(Qt.red, 2))
@@ -760,6 +761,14 @@ class MainWindow(QMainWindow):
             full_value += value if value > 0 else 0
             if code.marked:
                 score += value
+
+        # Groups graded as a whole: their questions are worth 0 in the loop above
+        for group in self.xls_questions.get_groups():
+            full_value += max(0, *[self.xls_questions.get_value(group, i) for i in (1, 2, 3, 4)])
+            answer = self.xls_questions.get_group_answer(group, exam_codes)
+            if answer is not None:
+                score += self.xls_questions.get_value(group, answer)
+
         score = max(score, 0)  # Ensure score is not negative
         score = round(score, 4)  # Round to 4 decimal places
         return score, full_value
