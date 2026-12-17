@@ -394,7 +394,10 @@
 % \item with the number of the current question
 \newcommand{\qr@item}{%
     \ifnum\pdfstrcmp{\theMain}{\qr@currentgroup}=0
-        \stepcounter{qr@sub}\item[\qr@groupnumber.\arabic{qr@sub}]%
+        \stepcounter{qr@sub}%
+        % '10.' is placed as in the other questions; the last figure goes after
+        % it (\rlap) and the text is moved to make room for it (\phantom)
+        \item[\qr@groupnumber.\rlap{\arabic{qr@sub}}]\leavevmode\phantom{\arabic{qr@sub}}%
     \else
         \item
     \fi
